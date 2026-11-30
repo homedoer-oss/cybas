@@ -15,6 +15,7 @@ import { SettingsModal } from "./components/SettingsModal";
 import { SquadArena } from "./components/SquadArena";
 import { ShopLeaderboardTab } from "./components/ShopLeaderboardTab";
 import { TopHud } from "./components/TopHud";
+import { CyberIcon } from "./components/CyberIcon";
 import { TycoonBase } from "./components/TycoonBase";
 import { WalletModal } from "./components/WalletModal";
 import { useI18n } from "./i18n";
@@ -245,18 +246,22 @@ export function App() {
 
       <nav className="bottom-nav">
         <button className={tab === "base" ? "active" : ""} onClick={() => setTab("base")}>
-          🏭 {t("navBase")}
+          <CyberIcon name="base" size={19} />
+          <span>{t("navBase")}</span>
           {storageNearlyFull && tab !== "base" && <span className="nav-dot" />}
         </button>
         <button className={tab === "arena" ? "active" : ""} onClick={() => setTab("arena")}>
-          ⚔️ {t("navArena")}
+          <CyberIcon name="arena" size={19} />
+          <span>{t("navArena")}</span>
         </button>
         <button className={tab === "clan" ? "active" : ""} onClick={() => setTab("clan")}>
-          🛡️ {t("navClan")}
+          <CyberIcon name="clan" size={19} />
+          <span>{t("navClan")}</span>
           {readyQuestsCount > 0 && <span className="nav-badge">{readyQuestsCount}</span>}
         </button>
         <button className={tab === "shop" ? "active" : ""} onClick={() => setTab("shop")}>
-          🏆 {t("navTop")}
+          <CyberIcon name="top" size={19} />
+          <span>{t("navTop")}</span>
         </button>
       </nav>
       <div className="phone-safe-bottom" aria-hidden="true" />

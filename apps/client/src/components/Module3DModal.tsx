@@ -17,6 +17,7 @@ import {
 } from "@cyber-bastion/shared";
 import { HydratedPlayerState, equipModuleMod } from "../api";
 import { useI18n } from "../i18n";
+import { CyberIcon } from "./CyberIcon";
 import { playUpgradeSfx } from "../sound";
 import { hapticImpact, hapticSelect } from "../tma";
 import { LoadedModuleModel, loadModuleModel } from "../three/loadModuleModel";
@@ -325,7 +326,7 @@ export function Module3DModal({
             onClick={onClose}
             aria-label={t("close")}
           >
-            ✕
+            <CyberIcon name="close" size={16} />
           </button>
         </div>
 

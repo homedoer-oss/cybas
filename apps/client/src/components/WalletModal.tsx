@@ -14,6 +14,7 @@ import {
   withdrawCbbToTon,
 } from "../api";
 import { useI18n } from "../i18n";
+import { CyberIcon } from "./CyberIcon";
 import { hapticImpact, hapticNotify, hapticSelect, openTelegramInvoice } from "../tma";
 
 interface WalletModalProps {
@@ -139,7 +140,7 @@ export function WalletModal({
             onClick={onClose}
             aria-label={t("close")}
           >
-            ✕
+            <CyberIcon name="close" size={16} />
           </button>
         </div>
 
@@ -150,15 +151,24 @@ export function WalletModal({
           </div>
           <div className="unit3d-stat">
             <span>{t("walletCores")}</span>
-            <strong>{state.user.cores}💠</strong>
+            <strong className="inline-icon-label">
+              {state.user.cores}
+              <CyberIcon name="core" size={14} />
+            </strong>
           </div>
           <div className="unit3d-stat">
             <span>{t("walletGems")}</span>
-            <strong>{state.user.hardGems}💎</strong>
+            <strong className="inline-icon-label">
+              {state.user.hardGems}
+              <CyberIcon name="gem" size={14} />
+            </strong>
           </div>
           <div className="unit3d-stat">
             <span>{t("walletCbbToken")}</span>
-            <strong>{cbbBalance} 🪙</strong>
+            <strong className="inline-icon-label">
+              {cbbBalance}
+              <CyberIcon name="cbb" size={14} />
+            </strong>
           </div>
         </div>
 
@@ -203,7 +213,8 @@ export function WalletModal({
                 className="btn btn-primary btn-sm"
                 onClick={connectDemoWallet}
               >
-                {t("walletConnectDemo")}
+                <CyberIcon name="wallet" size={15} />
+                <span>{t("walletConnectDemo")}</span>
               </button>
               <div className="row-gap">
                 <input

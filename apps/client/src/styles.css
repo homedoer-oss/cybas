@@ -1771,3 +1771,82 @@ body,
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* Thematic CyberIcon system */
+.cyber-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.cyber-icon-energy {
+  color: #facc15;
+}
+
+.cyber-icon-core {
+  color: #38bdf8;
+}
+
+.cyber-icon-gem {
+  color: #c084fc;
+}
+
+.cyber-icon-cbb,
+.cyber-icon-top,
+.cyber-icon-star {
+  color: #fbbf24;
+}
+
+.cyber-icon-flame {
+  color: #fb923c;
+}
+
+.cyber-icon-reactor {
+  color: var(--cyan);
+}
+
+.btn,
+.chip,
+.base-subtab,
+.comp-tab,
+.bottom-nav button,
+.hud-sub,
+.tag,
+.inline-icon-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.hud-sub {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.bottom-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+.bottom-nav button.active .cyber-icon {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.hud-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+}
+
+.reactor-tap-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

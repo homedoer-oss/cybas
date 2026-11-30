@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { CyberIcon } from "./CyberIcon";
 import {
   MAX_STORAGE_LEVEL,
   ModuleId,
@@ -182,11 +183,15 @@ export function TycoonBase({
         }}
       >
         <span className="base-season-left">
-          <strong>{t("baseSeasonLabel", { num: seasonInfo.seasonNumber })}</strong>
+          <strong className="inline-icon-label">
+            <CyberIcon name="top" size={14} />
+            {t("baseSeasonLabel", { num: seasonInfo.seasonNumber })}
+          </strong>
           <span className="base-season-meta">{convPct}% → CBB</span>
         </span>
         <span className="tag base-season-timer">
-          ⏳ {formatCountdown(seasonInfo.remainingSec, "season")}
+          <CyberIcon name="timer" size={13} />
+          {formatCountdown(seasonInfo.remainingSec, "season")}
         </span>
       </button>
 
@@ -199,7 +204,8 @@ export function TycoonBase({
             hapticSelect();
           }}
         >
-          {t("baseSubtabMap")}
+          <CyberIcon name="map" size={15} />
+          <span>{t("baseSubtabMap")}</span>
         </button>
         <button
           type="button"
@@ -209,7 +215,8 @@ export function TycoonBase({
             hapticSelect();
           }}
         >
-          {t("baseSubtabInventory", { count: inventoryTotal })}
+          <CyberIcon name="storage" size={15} />
+          <span>{t("baseSubtabInventory", { count: inventoryTotal })}</span>
         </button>
       </div>
 
@@ -289,13 +296,18 @@ export function TycoonBase({
                 onClick={() => runAction(() => activateOverdrive(token))}
                 title={t("baseOverdriveTitle")}
               >
-                ⚡ Overdrive x2 • {OVERDRIVE_GEM_COST}💎
+                <CyberIcon name="energy" size={14} />
+                <span>Overdrive x2 • {OVERDRIVE_GEM_COST}</span>
+                <CyberIcon name="gem" size={13} />
               </button>
             </div>
           </div>
 
           <button type="button" className="reactor-tap-btn compact-tap-btn" onClick={handleReactorTap}>
-            <span>{t("baseReactorPulse")}</span>
+            <span className="inline-icon-label">
+              <CyberIcon name="reactor" size={16} />
+              {t("baseReactorPulse")}
+            </span>
             <strong>{t("basePerTap", { amount: formatBigNum(perTapAmount) })}</strong>
             {tapFloats.map((f) => (
               <span key={f.id} className="tap-float" style={{ left: `${f.x}%` }}>

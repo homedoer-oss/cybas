@@ -9,6 +9,7 @@ import type { HydratedPlayerState } from "../api";
 import { useI18n, type UiKey } from "../i18n";
 import { hapticSelect } from "../tma";
 import { ItemArtIcon } from "./ItemArtIcon";
+import { CyberIcon, type CyberIconName } from "./CyberIcon";
 
 const Item3DModal = lazy(() =>
   import("./Item3DModal").then((m) => ({ default: m.Item3DModal }))
@@ -20,13 +21,13 @@ interface BaseInventoryProps {
   onEquipItem: (itemId: string, unitId: UnitId) => void;
 }
 
-const CATEGORIES: Array<{ id: InventoryCategory | "all"; labelKey: UiKey }> = [
+const CATEGORIES: Array<{ id: InventoryCategory | "all"; labelKey: UiKey; icon?: CyberIconName }> = [
   { id: "all", labelKey: "invCatAll" },
-  { id: "shield", labelKey: "invCatShield" },
-  { id: "weapon", labelKey: "invCatWeapon" },
-  { id: "armor", labelKey: "invCatArmor" },
-  { id: "coils", labelKey: "invCatCoils" },
-  { id: "ammo", labelKey: "invCatAmmo" },
+  { id: "shield", labelKey: "invCatShield", icon: "shield" },
+  { id: "weapon", labelKey: "invCatWeapon", icon: "weapon" },
+  { id: "armor", labelKey: "invCatArmor", icon: "armor" },
+  { id: "coils", labelKey: "invCatCoils", icon: "coil" },
+  { id: "ammo", labelKey: "invCatAmmo", icon: "ammo" },
 ];
 
 const CATEGORY_LABEL_KEY: Record<InventoryCategory, UiKey> = {
@@ -103,7 +104,8 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
               className={`chip chip-xs ${filter === cat.id ? "active" : ""}`}
               onClick={() => setFilter(cat.id)}
             >
-              {t(cat.labelKey)}
+              {cat.icon && <CyberIcon name={cat.icon} size={13} />}
+              <span>{t(cat.labelKey)}</span>
             </button>
           ))}
         </div>

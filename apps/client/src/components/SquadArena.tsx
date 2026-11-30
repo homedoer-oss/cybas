@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { CyberIcon } from "./CyberIcon";
 import {
   CombatEvent,
   CombatSide,
@@ -521,14 +522,18 @@ export function SquadArena({
               disabled={busy || state.user.energy < 1}
               onClick={() => startRankedSearch(false)}
             >
-              {t("arenaRankedBtn")}
+              <CyberIcon name="arena" size={16} />
+              <span>{t("arenaRankedBtn")}</span>
+              <CyberIcon name="energy" size={14} />
             </button>
             <button
               className="btn btn-accent"
               disabled={busy || state.user.energy < 1}
               onClick={() => startRankedSearch(true)}
             >
-              {t("arenaAiBtn")}
+              <CyberIcon name="ai" size={16} />
+              <span>{t("arenaAiBtn")}</span>
+              <CyberIcon name="energy" size={14} />
             </button>
           </div>
         )}

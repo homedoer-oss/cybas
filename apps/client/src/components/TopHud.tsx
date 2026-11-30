@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { formatBigNum, fromString } from "@cyber-bastion/shared";
 import type { HydratedPlayerState } from "../api";
 import { useI18n } from "../i18n";
+import { CyberIcon } from "./CyberIcon";
 
 interface TopHudProps {
   state: HydratedPlayerState;
@@ -51,12 +52,15 @@ export function TopHud({
           <span className="hud-dot" />
           <div>
             <div className="hud-name">{state.user.nickname}</div>
-            <div className="hud-sub">🏆 {state.user.mmr} MMR</div>
+            <div className="hud-sub">
+              <CyberIcon name="top" size={13} />
+              <span>{state.user.mmr} MMR</span>
+            </div>
           </div>
         </div>
         <div className="hud-stats">
           <div className="hud-pill" title={t("hudEnergyTitle")}>
-            <span>⚡</span>
+            <CyberIcon name="energy" size={14} />
             <strong>
               {state.user.energy}/{state.user.maxEnergy}
             </strong>
@@ -65,11 +69,11 @@ export function TopHud({
             )}
           </div>
           <div className="hud-pill hud-cores">
-            <span>💠</span>
+            <CyberIcon name="core" size={14} />
             <strong>{state.user.cores}</strong>
           </div>
           <div className="hud-pill">
-            <span>💎</span>
+            <CyberIcon name="gem" size={14} />
             <strong>{state.user.hardGems}</strong>
           </div>
           <button
@@ -79,7 +83,7 @@ export function TopHud({
             title={t("hudWalletTitle")}
             aria-label={t("hudWalletTitle")}
           >
-            👛
+            <CyberIcon name="wallet" size={16} />
           </button>
           <button
             type="button"
@@ -88,7 +92,7 @@ export function TopHud({
             title={t("hudSettingsTitle")}
             aria-label={t("hudSettingsAria")}
           >
-            ⚙️
+            <CyberIcon name="settings" size={16} />
           </button>
         </div>
       </div>

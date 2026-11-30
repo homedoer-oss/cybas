@@ -22,6 +22,7 @@ import {
 import { useI18n } from "../i18n";
 import { playCollectSfx, playUpgradeSfx } from "../sound";
 import { hapticNotify, hapticSelect, openTelegramInvoice, shareLink } from "../tma";
+import { CyberIcon } from "./CyberIcon";
 
 interface ShopLeaderboardTabProps {
   token: string;
@@ -170,7 +171,10 @@ export function ShopLeaderboardTab({
             </div>
           </div>
           {boardMode !== "mmr" && competition && (
-            <span className="tag">⏳ {formatCountdown(timeLeftSec, "comp")}</span>
+            <span className="tag">
+              <CyberIcon name="timer" size={13} />
+              {formatCountdown(timeLeftSec, "comp")}
+            </span>
           )}
         </div>
 
@@ -185,7 +189,8 @@ export function ShopLeaderboardTab({
               hapticSelect();
             }}
           >
-            {t("topTabDaily")}
+            <CyberIcon name="flame" size={14} />
+            <span>{t("topTabDaily")}</span>
           </button>
           <button
             type="button"
@@ -197,7 +202,8 @@ export function ShopLeaderboardTab({
               hapticSelect();
             }}
           >
-            {t("topTabWeekly")}
+            <CyberIcon name="top" size={14} />
+            <span>{t("topTabWeekly")}</span>
           </button>
           <button
             type="button"
@@ -209,7 +215,8 @@ export function ShopLeaderboardTab({
               hapticSelect();
             }}
           >
-            {t("topTabMmr")}
+            <CyberIcon name="arena" size={14} />
+            <span>{t("topTabMmr")}</span>
           </button>
         </div>
 
@@ -400,12 +407,16 @@ export function ShopLeaderboardTab({
                 })}
               </div>
             </div>
-            <span className="tag">⏳ {formatCountdown(seasonLeftSec, "comp")}</span>
+            <span className="tag">
+              <CyberIcon name="timer" size={13} />
+              {formatCountdown(seasonLeftSec, "comp")}
+            </span>
           </div>
 
           <div className="comp-my-bar row-between">
-            <span>
-              {t("topBalance")} <strong>{season.cbbBalance} CBB 🪙</strong>
+            <span className="inline-icon-label">
+              {t("topBalance")} <strong>{season.cbbBalance} CBB</strong>
+              <CyberIcon name="cbb" size={14} />
             </span>
             <span>
               {t("topSeasonEstimate")}{" "}
@@ -416,16 +427,18 @@ export function ShopLeaderboardTab({
           <div className="comp-tiers">
             <div className="comp-tier-pill">
               <strong>{t("topAfterSeason1")}</strong>
-              <span>
-                {season.cbbShopUnlocked ? `🔓 ${t("topCbbShop")}` : `🔒 ${t("topCbbShop")}`}
+              <span className="inline-icon-label">
+                <CyberIcon name={season.cbbShopUnlocked ? "unlock" : "lock"} size={13} />
+                {t("topCbbShop")}
               </span>
             </div>
             <div className="comp-tier-pill">
               <strong>{t("topAfterSeason3")}</strong>
-              <span>
+              <span className="inline-icon-label">
+                <CyberIcon name={season.tonWithdrawUnlocked ? "unlock" : "lock"} size={13} />
                 {season.tonWithdrawUnlocked
-                  ? `🔓 ${t("topTonWithdraw")}`
-                  : `🔒 TON (${season.completedSeasons}/3)`}
+                  ? t("topTonWithdraw")
+                  : `TON (${season.completedSeasons}/3)`}
               </span>
             </div>
           </div>

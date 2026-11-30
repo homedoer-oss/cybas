@@ -5,6 +5,7 @@ import { LANGUAGES, useI18n } from "../i18n";
 import { isSoundMuted, toggleSoundMute } from "../sound";
 import { hapticNotify, hapticSelect } from "../tma";
 import { THEME_CONCEPTS, ThemeId } from "../themes";
+import { CyberIcon } from "./CyberIcon";
 
 interface SettingsModalProps {
   token: string;
@@ -93,13 +94,16 @@ export function SettingsModal({
             onClick={onClose}
             aria-label={t("close")}
           >
-            ✕
+            <CyberIcon name="close" size={16} />
           </button>
         </div>
 
         <div className="settings-sound-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
           <div>
-            <div className="module-name">🌐 {t("settingsLanguageTitle")}</div>
+            <div className="module-name inline-icon-label">
+              <CyberIcon name="globe" size={15} />
+              <span>{t("settingsLanguageTitle")}</span>
+            </div>
             <div className="card-sub">{t("settingsLanguageSub")}</div>
           </div>
           <div className="lang-grid">
@@ -173,7 +177,8 @@ export function SettingsModal({
               hapticSelect();
             }}
           >
-            {muted ? t("settingsSoundOff") : t("settingsSoundOn")}
+            <CyberIcon name={muted ? "soundOff" : "soundOn"} size={15} />
+            <span>{muted ? t("settingsSoundOff") : t("settingsSoundOn")}</span>
           </button>
         </div>
 
