@@ -1,0 +1,13 @@
+{
+  "name": "cyber-bastion",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:server": "pnpm --filter @cyber-bastion/server dev",
+    "dev:client": "pnpm --filter @cyber-bastion/client dev",
+    "build": "pnpm --filter @cyber-bastion/shared build && pnpm --filter @cyber-bastion/client build",
+    "test": "pnpm --filter @cyber-bastion/shared test && pnpm --filter @cyber-bastion/server test",
+    "typecheck": "pnpm --filter @cyber-bastion/shared typecheck && pnpm --filter @cyber-bastion/server typecheck && pnpm --filter @cyber-bastion/client typecheck",
+    "cf-typegen": "pnpm --filter @cyber-bastion/server cf-typegen"
+  }
+}

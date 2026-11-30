@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="td-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+  </defs>
+  <!-- Electric Arc Rings -->
+  <circle cx="64" cy="64" r="48" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="16 10" stroke-opacity="0.8"/>
+  <circle cx="64" cy="64" r="38" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="8 12"/>
+  <!-- Tri Coils -->
+  <rect x="56" y="10" width="16" height="22" rx="5" fill="#334155" stroke="#09111f" stroke-width="3.5"/>
+  <rect x="14" y="78" width="20" height="16" rx="5" transform="rotate(-30 24 86)" fill="#334155" stroke="#09111f" stroke-width="3.5"/>
+  <rect x="94" y="78" width="20" height="16" rx="5" transform="rotate(30 104 86)" fill="#334155" stroke="#09111f" stroke-width="3.5"/>
+  <!-- Sphere Chassis -->
+  <circle cx="64" cy="64" r="28" fill="#1e293b" stroke="#09111f" stroke-width="4"/>
+  <circle cx="64" cy="64" r="18" fill="url(#td-core)"/>
+  <!-- Lightning Bolt -->
+  <polygon points="67,50 56,65 65,65 61,78 73,62 64,62" fill="#0f172a"/>
+</svg>

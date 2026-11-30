@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sg-body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="sg-shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <!-- Shoulders -->
+  <rect x="20" y="34" width="24" height="34" rx="8" fill="#f59e0b" stroke="#09111f" stroke-width="4"/>
+  <rect x="84" y="34" width="24" height="34" rx="8" fill="#f59e0b" stroke="#09111f" stroke-width="4"/>
+  <!-- Torso -->
+  <path d="M36 28 L92 28 L98 78 L80 96 L48 96 L30 78 Z" fill="url(#sg-body)" stroke="#09111f" stroke-width="4"/>
+  <!-- Helmet & Visor -->
+  <rect x="44" y="16" width="40" height="26" rx="9" fill="#1e293b" stroke="#09111f" stroke-width="4"/>
+  <rect x="50" y="25" width="28" height="8" rx="4" fill="#22d3ee"/>
+  <!-- Chest Core -->
+  <polygon points="64,46 74,56 64,66 54,56" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+  <!-- Energy Riot Shield -->
+  <path d="M24 58 L104 58 L98 98 L64 114 L30 98 Z" fill="url(#sg-shield)" stroke="#e0f2fe" stroke-width="3"/>
+  <path d="M40 66 L88 66 L84 92 L64 103 L44 92 Z" fill="none" stroke="#cffafe" stroke-width="2.5" stroke-opacity="0.7"/>
+  <line x1="64" y1="62" x2="64" y2="108" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
+</svg>

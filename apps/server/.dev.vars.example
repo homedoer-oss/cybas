@@ -1,0 +1,4 @@
+BOT_TOKEN=replace_with_telegram_bot_token
+JWT_SECRET=replace_with_long_random_secret_min_32_chars
+WEBHOOK_SECRET=replace_with_webhook_secret
+ALLOW_DEV_AUTH=true

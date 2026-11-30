@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#3b1d2e"/>
+      <stop offset="100%" stop-color="#0b1222"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="22" fill="url(#bg)"/>
+  <!-- Shoulder missile pod -->
+  <rect x="74" y="18" width="32" height="28" rx="6" fill="#334155" stroke="#fbbf24" stroke-width="2.5"/>
+  <circle cx="84" cy="28" r="4" fill="#fb7185"/>
+  <circle cx="96" cy="28" r="4" fill="#fb7185"/>
+  <circle cx="84" cy="38" r="4" fill="#fbbf24"/>
+  <circle cx="96" cy="38" r="4" fill="#fbbf24"/>
+  <!-- Helmet -->
+  <rect x="40" y="28" width="36" height="34" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="2.5"/>
+  <rect x="46" y="40" width="24" height="8" rx="4" fill="url(#accent)"/>
+  <!-- Torso -->
+  <path d="M28 66 L88 66 L96 108 L20 108 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+  <polygon points="58,76 68,88 58,100 48,88" fill="url(#accent)"/>
+  <!-- Heavy launcher tube -->
+  <rect x="16" y="52" width="44" height="16" rx="6" fill="#0f172a" stroke="#fb7185" stroke-width="2.5"/>
+  <circle cx="22" cy="60" r="4" fill="#fbbf24"/>
+</svg>

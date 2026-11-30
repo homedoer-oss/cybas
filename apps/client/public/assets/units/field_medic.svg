@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="fm-shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <!-- Hover Ring -->
+  <ellipse cx="64" cy="102" rx="34" ry="8" fill="none" stroke="#34d399" stroke-width="4" stroke-dasharray="10 6"/>
+  <!-- Repair Arms -->
+  <path d="M28 60 Q14 48 24 34" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="24" cy="34" r="6" fill="#34d399" stroke="#0f172a" stroke-width="2.5"/>
+  <path d="M100 60 Q114 48 104 34" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="104" cy="34" r="6" fill="#34d399" stroke="#0f172a" stroke-width="2.5"/>
+  <!-- Main Pod -->
+  <rect x="34" y="28" width="60" height="62" rx="22" fill="url(#fm-shell)" stroke="#0f172a" stroke-width="4"/>
+  <!-- Visor Band -->
+  <rect x="42" y="38" width="44" height="14" rx="7" fill="#0f172a"/>
+  <circle cx="54" cy="45" r="3.5" fill="#34d399"/>
+  <circle cx="74" cy="45" r="3.5" fill="#34d399"/>
+  <!-- Nanite Cross Core -->
+  <rect x="59" y="59" width="10" height="24" rx="2" fill="#10b981"/>
+  <rect x="52" y="66" width="24" height="10" rx="2" fill="#10b981"/>
+</svg>
