@@ -601,6 +601,9 @@ app.post("/api/bot/webhook", async (c) => {
   const update = (await c.req.json().catch(() => null)) as {
     pre_checkout_query?: { id: string };
     message?: {
+      chat?: { id: number };
+      from?: { id: number; first_name?: string; language_code?: string };
+      text?: string;
       successful_payment?: {
         telegram_payment_charge_id: string;
         invoice_payload: string;
@@ -614,6 +617,37 @@ app.post("/api/bot/webhook", async (c) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pre_checkout_query_id: update.pre_checkout_query.id, ok: true }),
+    });
+  }
+
+  const msgText = update?.message?.text?.trim() ?? "";
+  const chatId = update?.message?.chat?.id;
+  if (chatId && c.env.BOT_TOKEN && msgText.startsWith("/start")) {
+    const lang = update?.message?.from?.language_code ?? "uk";
+    const isUk = lang.startsWith("uk");
+    const isRu = lang.startsWith("ru");
+    const appOrigin = new URL(c.req.url).origin;
+    const startArg = msgText.split(/\s+/)[1];
+    const webAppUrl = startArg ? `${appOrigin}/?tgWebAppStartParam=${encodeURIComponent(startArg)}` : appOrigin;
+
+    const welcomeText = isUk
+      ? "🛡️ <b>Cyber Bastion</b>\n\nРозвивай базу, збирай загін 4×4 та перемагай у тактичних PvP-боях!\n\nНатисни кнопку нижче, щоб почати гру:"
+      : isRu
+        ? "🛡️ <b>Cyber Bastion</b>\n\nРазвивай базу, собирай отряд 4×4 и побеждай в тактических PvP-боях!\n\nНажми кнопку ниже, чтобы начать игру:"
+        : "🛡️ <b>Cyber Bastion</b>\n\nBuild your base, assemble a 4×4 squad, and win tactical PvP auto-battles!\n\nTap the button below to play:";
+    const buttonText = isUk ? "🎮 Грати в Cyber Bastion" : isRu ? "🎮 Играть в Cyber Bastion" : "🎮 Play Cyber Bastion";
+
+    await fetch(`https://api.telegram.org/bot${c.env.BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: welcomeText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [[{ text: buttonText, web_app: { url: webAppUrl } }]],
+        },
+      }),
     });
   }
 
