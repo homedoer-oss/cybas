@@ -623,29 +623,48 @@ app.post("/api/bot/webhook", async (c) => {
   const msgText = update?.message?.text?.trim() ?? "";
   const chatId = update?.message?.chat?.id;
   if (chatId && c.env.BOT_TOKEN && msgText.startsWith("/start")) {
-    const lang = update?.message?.from?.language_code ?? "uk";
-    const isUk = lang.startsWith("uk");
-    const isRu = lang.startsWith("ru");
+    const lang = (update?.message?.from?.language_code ?? "en").toLowerCase().split(/[-_]/)[0];
     const appOrigin = new URL(c.req.url).origin;
     const startArg = msgText.split(/\s+/)[1];
     const webAppUrl = startArg ? `${appOrigin}/?tgWebAppStartParam=${encodeURIComponent(startArg)}` : appOrigin;
 
-    const welcomeText = isUk
-      ? "🛡️ <b>Cyber Bastion</b>\n\nРозвивай базу, збирай загін 4×4 та перемагай у тактичних PvP-боях!\n\nНатисни кнопку нижче, щоб почати гру:"
-      : isRu
-        ? "🛡️ <b>Cyber Bastion</b>\n\nРазвивай базу, собирай отряд 4×4 и побеждай в тактических PvP-боях!\n\nНажми кнопку ниже, чтобы начать игру:"
-        : "🛡️ <b>Cyber Bastion</b>\n\nBuild your base, assemble a 4×4 squad, and win tactical PvP auto-battles!\n\nTap the button below to play:";
-    const buttonText = isUk ? "🎮 Грати в Cyber Bastion" : isRu ? "🎮 Играть в Cyber Bastion" : "🎮 Play Cyber Bastion";
+    const copyByLang: Record<string, { text: string; button: string }> = {
+      uk: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\nРозвивай базу, збирай загін 4×4 та перемагай у тактичних PvP-боях!\n\nНатисни кнопку нижче, щоб почати гру:",
+        button: "🎮 Грати в Cyber Bastion",
+      },
+      ru: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\nРазвивай базу, собирай отряд 4×4 и побеждай в тактических PvP-боях!\n\nНажми кнопку ниже, чтобы начать игру:",
+        button: "🎮 Играть в Cyber Bastion",
+      },
+      es: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\n¡Construye tu base, forma un escuadrón 4×4 y gana batallas PvP tácticas!\n\nPulsa el botón de abajo para jugar:",
+        button: "🎮 Jugar a Cyber Bastion",
+      },
+      pt: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\nConstrua sua base, monte um esquadrão 4×4 e vença batalhas PvP táticas!\n\nToque no botão abaixo para jogar:",
+        button: "🎮 Jogar Cyber Bastion",
+      },
+      id: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\nBangun markasmu, susun skuad 4×4, dan menangkan pertempuran PvP taktis!\n\nTekan tombol di bawah untuk bermain:",
+        button: "🎮 Main Cyber Bastion",
+      },
+      en: {
+        text: "🛡️ <b>Cyber Bastion</b>\n\nBuild your base, assemble a 4×4 squad, and win tactical PvP auto-battles!\n\nTap the button below to play:",
+        button: "🎮 Play Cyber Bastion",
+      },
+    };
+    const localized = copyByLang[lang] ?? copyByLang.en;
 
     await fetch(`https://api.telegram.org/bot${c.env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: chatId,
-        text: welcomeText,
+        text: localized.text,
         parse_mode: "HTML",
         reply_markup: {
-          inline_keyboard: [[{ text: buttonText, web_app: { url: webAppUrl } }]],
+          inline_keyboard: [[{ text: localized.button, web_app: { url: webAppUrl } }]],
         },
       }),
     });

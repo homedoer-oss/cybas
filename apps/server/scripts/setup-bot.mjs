@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+import { applyBotProfile } from "./setup-bot-profile.mjs";
 
 const DEFAULT_APP_URL = "https://cyber-bastion.mywmus.workers.dev";
 
@@ -65,7 +66,7 @@ async function main() {
       drop_pending_updates: true,
     });
 
-    console.log("4/5 Configuring bot Menu Button and /start command...");
+    console.log("4/5 Configuring bot Menu Button and multilingual profile/commands...");
     await tgApi(botToken, "setChatMenuButton", {
       menu_button: {
         type: "web_app",
@@ -73,9 +74,7 @@ async function main() {
         web_app: { url: appUrl },
       },
     });
-    await tgApi(botToken, "setMyCommands", {
-      commands: [{ command: "start", description: "Launch Cyber Bastion" }],
-    });
+    await applyBotProfile(botToken);
 
     console.log("5/5 Verifying webhook status...");
     const info = await tgApi(botToken, "getWebhookInfo");
