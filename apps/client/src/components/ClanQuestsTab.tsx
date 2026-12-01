@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
-import { QuestId, formatBigNum, fromString } from "@cyber-bastion/shared";
+import { ClanQuestId, formatBigNum, fromString } from "@cyber-bastion/shared";
 import {
   ClanInfo,
+  ClanMemberInfo,
+  ClanQuestProgressView,
   HydratedPlayerState,
-  QuestProgressView,
-  claimQuest,
+  claimClanQuest,
   createClan,
   fetchClans,
-  fetchQuests,
   joinClan,
   leaveClan,
 } from "../api";
 import { useI18n } from "../i18n";
 import { playCollectSfx, playUpgradeSfx } from "../sound";
 import { hapticImpact, hapticNotify } from "../tma";
+import { CyberIcon } from "./CyberIcon";
 
 interface ClanQuestsTabProps {
   token: string;
@@ -28,9 +29,10 @@ export function ClanQuestsTab({
   onStateChange,
   onError,
 }: ClanQuestsTabProps) {
-  const { t, questTitle } = useI18n();
-  const [quests, setQuests] = useState<QuestProgressView[]>([]);
+  const { t, clanQuestTitle } = useI18n();
   const [myClan, setMyClan] = useState<ClanInfo | null>(null);
+  const [myClanMembers, setMyClanMembers] = useState<ClanMemberInfo[]>([]);
+  const [clanQuests, setClanQuests] = useState<ClanQuestProgressView[]>([]);
   const [clans, setClans] = useState<ClanInfo[]>([]);
   const [clanName, setClanName] = useState("");
   const [clanTag, setClanTag] = useState("");
@@ -38,9 +40,10 @@ export function ClanQuestsTab({
 
   async function refreshAll() {
     try {
-      const [qRes, cRes] = await Promise.all([fetchQuests(token), fetchClans(token)]);
-      setQuests(qRes.quests);
+      const cRes = await fetchClans(token);
       setMyClan(cRes.myClan);
+      setMyClanMembers(cRes.myClanMembers ?? []);
+      setClanQuests(cRes.clanQuests ?? []);
       setClans(cRes.clans);
     } catch (err) {
       onError(err instanceof Error ? err.message : t("clanErrLoad"));
@@ -51,12 +54,12 @@ export function ClanQuestsTab({
     void refreshAll();
   }, [token, state.user.clanId]);
 
-  async function handleClaim(questId: QuestId) {
-    if (busy) return;
+  async function handleClaimClanQuest(questId: ClanQuestId) {
+    if (busy || !myClan) return;
     setBusy(true);
     try {
-      const res = await claimQuest(token, questId);
-      setQuests(res.quests);
+      const res = await claimClanQuest(token, questId);
+      setClanQuests(res.clanQuests);
       onStateChange(res.state);
       playCollectSfx();
       hapticNotify("success");
@@ -96,48 +99,6 @@ export function ClanQuestsTab({
   return (
     <section className="tab-content">
       <div className="card">
-        <div className="card-title">{t("clanDailyQuests")}</div>
-        <div className="modules-list" style={{ marginTop: 8 }}>
-          {quests.map((q) => {
-            const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
-            const ready = q.progress >= q.target && !q.claimed;
-            return (
-              <div key={q.id} className="quest-row">
-                <div className="row-between">
-                  <div>
-                    <div className="module-name">{questTitle(q.id)}</div>
-                    <div className="card-sub">
-                      {t("clanProgressReward", {
-                        progress: q.progress,
-                        target: q.target,
-                        credits: formatBigNum(
-                          fromString(q.rewardCreditsStr || String(q.rewardCredits))
-                        ),
-                        minutes: q.rewardMinutes,
-                      })}
-                      {q.rewardCores > 0 ? ` +${q.rewardCores}💠` : ""}
-                      {q.rewardGems > 0 ? ` +${q.rewardGems}💎` : ""}
-                      {q.rewardEnergy > 0 ? ` +${q.rewardEnergy}⚡` : ""}
-                    </div>
-                  </div>
-                  <button
-                    className={`btn btn-sm ${ready ? "btn-primary" : "btn-ghost"}`}
-                    disabled={busy || !ready}
-                    onClick={() => handleClaim(q.id)}
-                  >
-                    {q.claimed ? t("clanClaimed") : ready ? t("clanClaim") : `${q.progress}/${q.target}`}
-                  </button>
-                </div>
-                <div className="progress-track" style={{ margin: "6px 0 2px" }}>
-                  <div className="progress-fill" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="card">
         <div className="row-between">
           <div>
             <div className="card-title">{t("clanSyndicateTitle")}</div>
@@ -147,35 +108,60 @@ export function ClanQuestsTab({
         </div>
 
         {myClan ? (
-          <div style={{ marginTop: 10 }} className="row-between">
-            <div>
-              <div className="module-name">{myClan.name}</div>
-              <div className="card-sub">
-                {t("clanMembersMmr", {
-                  count: myClan.member_count,
-                  mmr: myClan.total_mmr,
-                })}
+          <div style={{ marginTop: 10 }}>
+            <div className="row-between">
+              <div>
+                <div className="module-name">{myClan.name}</div>
+                <div className="card-sub">
+                  {t("clanMembersMmr", {
+                    count: myClan.member_count,
+                    mmr: myClan.total_mmr,
+                  })}
+                </div>
               </div>
+              <button
+                className="btn btn-ghost btn-sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await leaveClan(token);
+                    onStateChange(res.state);
+                    setMyClan(null);
+                    setMyClanMembers([]);
+                    await refreshAll();
+                  } catch (err) {
+                    onError(err instanceof Error ? err.message : t("clanErrLeave"));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {t("clanLeave")}
+              </button>
             </div>
-            <button
-              className="btn btn-ghost btn-sm"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const res = await leaveClan(token);
-                  onStateChange(res.state);
-                  setMyClan(null);
-                  await refreshAll();
-                } catch (err) {
-                  onError(err instanceof Error ? err.message : t("clanErrLeave"));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {t("clanLeave")}
-            </button>
+            {myClanMembers.length > 0 && (
+              <div className="clan-members-list">
+                <div className="card-sub">
+                  {t("clanMembersTitle", { count: myClanMembers.length })}
+                </div>
+                {myClanMembers.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`row-between lb-row ${m.id === state.user.id ? "lb-me" : ""}`}
+                  >
+                    <span className="inline-icon-label" style={{ gap: 6 }}>
+                      <span>{m.nickname}</span>
+                      {m.isOwner && <span className="tag">{t("clanOwnerTag")}</span>}
+                    </span>
+                    <strong className="inline-icon-label" style={{ gap: 4 }}>
+                      <CyberIcon name="trophy" size={11} />
+                      <span>{m.mmr}</span>
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ marginTop: 10 }}>
@@ -206,11 +192,19 @@ export function ClanQuestsTab({
               <div className="leaderboard-list" style={{ marginTop: 10 }}>
                 {clans.map((c) => (
                   <div key={c.id} className="row-between lb-row">
-                    <span>
-                      <strong>[{c.tag}]</strong> {c.name} ({c.member_count}/50 • 🏆{c.total_mmr})
-                    </span>
+                    <div className="clan-row-info min-w-0">
+                      <div className="module-name">
+                        <strong>[{c.tag}]</strong>
+                        <span className="truncate">{c.name}</span>
+                      </div>
+                      <div className="card-sub inline-icon-label" style={{ gap: 4 }}>
+                        <span>{c.member_count}/50 •</span>
+                        <CyberIcon name="trophy" size={11} />
+                        <span>{c.total_mmr}</span>
+                      </div>
+                    </div>
                     <button
-                      className="btn btn-accent btn-sm"
+                      className="btn btn-accent btn-sm nowrap"
                       disabled={busy}
                       onClick={async () => {
                         setBusy(true);
@@ -219,6 +213,7 @@ export function ClanQuestsTab({
                           setMyClan(res.clan);
                           onStateChange(res.state);
                           playUpgradeSfx();
+                          await refreshAll();
                         } catch (err) {
                           onError(err instanceof Error ? err.message : t("clanErrJoin"));
                         } finally {
@@ -234,6 +229,78 @@ export function ClanQuestsTab({
             )}
           </div>
         )}
+      </div>
+
+      <div className="card">
+        <div className="card-title inline-icon-label" style={{ gap: 6 }}>
+          <CyberIcon name="clan" size={15} />
+          <span>{t("clanQuestsTitle")}</span>
+        </div>
+        <div className="card-sub" style={{ marginTop: 2 }}>
+          {myClan ? t("clanQuestsSub") : t("clanQuestsNeedClan")}
+        </div>
+        <div className="modules-list" style={{ marginTop: 8 }}>
+          {clanQuests.map((q) => {
+            const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+            const ready = Boolean(myClan) && q.progress >= q.target && !q.claimed;
+            return (
+              <div key={q.id} className="quest-row">
+                <div className="row-between">
+                  <div>
+                    <div className="module-name">{clanQuestTitle(q.id)}</div>
+                    <div className="card-sub inline-icon-label" style={{ gap: 6, flexWrap: "wrap" }}>
+                      <span>
+                        {t("clanProgressReward", {
+                          progress: q.progress,
+                          target: q.target,
+                          credits: formatBigNum(fromString(q.rewardCreditsStr)),
+                          minutes: q.rewardMinutes,
+                        })}
+                      </span>
+                      {q.rewardCores > 0 && (
+                        <span className="inline-icon-label" style={{ gap: 2 }}>
+                          +{q.rewardCores}
+                          <CyberIcon name="core" size={12} />
+                        </span>
+                      )}
+                      {q.rewardGems > 0 && (
+                        <span className="inline-icon-label" style={{ gap: 2 }}>
+                          +{q.rewardGems}
+                          <CyberIcon name="gem" size={12} />
+                        </span>
+                      )}
+                      {q.rewardEnergy > 0 && (
+                        <span className="inline-icon-label" style={{ gap: 2 }}>
+                          +{q.rewardEnergy}
+                          <CyberIcon name="energy" size={12} />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    className={`btn btn-sm ${ready ? "btn-primary" : "btn-ghost"}`}
+                    disabled={busy || !ready}
+                    onClick={() => void handleClaimClanQuest(q.id)}
+                  >
+                    {q.claimed ? (
+                      <>
+                        <CyberIcon name="check" size={12} />
+                        <span>{t("clanClaimed")}</span>
+                      </>
+                    ) : ready ? (
+                      t("clanClaim")
+                    ) : (
+                      `${q.progress}/${q.target}`
+                    )}
+                  </button>
+                </div>
+                <div className="progress-track" style={{ margin: "6px 0 2px" }}>
+                  <div className="progress-fill" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

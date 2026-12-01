@@ -21,8 +21,8 @@ import {
 } from "../api";
 import { useI18n } from "../i18n";
 import { playCollectSfx, playUpgradeSfx } from "../sound";
-import { hapticNotify, hapticSelect, openTelegramInvoice, shareLink } from "../tma";
-import { CyberIcon } from "./CyberIcon";
+import { hapticNotify, hapticSelect, openTelegramInvoice } from "../tma";
+import { CyberIcon, RankBadge } from "./CyberIcon";
 
 interface ShopLeaderboardTabProps {
   token: string;
@@ -34,13 +34,6 @@ interface ShopLeaderboardTabProps {
 
 type BoardMode = CompetitionPeriod | "mmr";
 
-function rankMedal(rank: number): string {
-  if (rank === 1) return "🥇";
-  if (rank === 2) return "🥈";
-  if (rank === 3) return "🥉";
-  return `#${rank}`;
-}
-
 export function ShopLeaderboardTab({
   token,
   state,
@@ -48,7 +41,7 @@ export function ShopLeaderboardTab({
   onRefreshState,
   onError,
 }: ShopLeaderboardTabProps) {
-  const { t, starProductTitle, starProductDesc, cbbItemTitle, cbbItemDesc, formatCountdown } =
+  const { lang, t, starProductTitle, starProductDesc, cbbItemTitle, cbbItemDesc, formatCountdown } =
     useI18n();
   const [boardMode, setBoardMode] = useState<BoardMode>("daily");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -225,16 +218,26 @@ export function ShopLeaderboardTab({
             {competition?.previousReward && (
               <div className="comp-reward-banner">
                 <div>
-                  <div className="module-name">
-                    {boardMode === "daily" ? t("topYesterdayResult") : t("topLastWeekResult")}:{" "}
-                    {rankMedal(competition.previousReward.rank)}
+                  <div className="module-name inline-icon-label">
+                    <span>{boardMode === "daily" ? t("topYesterdayResult") : t("topLastWeekResult")}:</span>
+                    <RankBadge rank={competition.previousReward.rank} />
                   </div>
-                  <div className="card-sub">
-                    {t("topRewardLabel")} +{competition.previousReward.cores}💠 +
-                    {competition.previousReward.gems}💎
-                    {competition.previousReward.energy > 0
-                      ? ` +${competition.previousReward.energy}⚡`
-                      : ""}
+                  <div className="card-sub inline-icon-label" style={{ gap: 6 }}>
+                    <span>{t("topRewardLabel")}</span>
+                    <span className="inline-icon-label" style={{ gap: 2 }}>
+                      +{competition.previousReward.cores}
+                      <CyberIcon name="core" size={12} />
+                    </span>
+                    <span className="inline-icon-label" style={{ gap: 2 }}>
+                      +{competition.previousReward.gems}
+                      <CyberIcon name="gem" size={12} />
+                    </span>
+                    {competition.previousReward.energy > 0 && (
+                      <span className="inline-icon-label" style={{ gap: 2 }}>
+                        +{competition.previousReward.energy}
+                        <CyberIcon name="energy" size={12} />
+                      </span>
+                    )}
                   </div>
                 </div>
                 <button
@@ -245,11 +248,16 @@ export function ShopLeaderboardTab({
                   disabled={claiming || competition.previousReward.claimed}
                   onClick={() => void handleClaimReward(boardMode)}
                 >
-                  {competition.previousReward.claimed
-                    ? t("clanClaimed")
-                    : claiming
-                      ? "..."
-                      : t("clanClaim")}
+                  {competition.previousReward.claimed ? (
+                    <>
+                      <CyberIcon name="check" size={12} />
+                      <span>{t("clanClaimed")}</span>
+                    </>
+                  ) : claiming ? (
+                    "..."
+                  ) : (
+                    t("clanClaim")
+                  )}
                 </button>
               </div>
             )}
@@ -269,25 +277,45 @@ export function ShopLeaderboardTab({
                   {competition.tiers.slice(0, 4).map((tier) => (
                     <div key={`${tier.minRank}-${tier.maxRank}`} className="comp-tier-pill">
                       <strong>
-                        {tier.minRank <= 3
-                          ? rankMedal(tier.minRank)
-                          : t("topTierTop", { max: tier.maxRank })}
+                        {tier.minRank <= 3 ? (
+                          <RankBadge rank={tier.minRank} />
+                        ) : (
+                          t("topTierTop", { max: tier.maxRank })
+                        )}
                       </strong>
                       <span>
-                        {tier.cores}💠 {tier.gems}💎{tier.energy > 0 ? ` ${tier.energy}⚡` : ""}
+                        <span className="inline-icon-label" style={{ gap: 2 }}>
+                          {tier.cores}
+                          <CyberIcon name="core" size={11} />
+                        </span>
+                        <span className="inline-icon-label" style={{ gap: 2 }}>
+                          {tier.gems}
+                          <CyberIcon name="gem" size={11} />
+                        </span>
+                        {tier.energy > 0 && (
+                          <span className="inline-icon-label" style={{ gap: 2 }}>
+                            {tier.energy}
+                            <CyberIcon name="energy" size={11} />
+                          </span>
+                        )}
                       </span>
                     </div>
                   ))}
                 </div>
 
                 <div className="comp-my-bar row-between">
-                  <span>
-                    {t("topYourRank")}{" "}
-                    <strong>{competition.myRank ? rankMedal(competition.myRank) : "—"}</strong>
+                  <span className="inline-icon-label">
+                    <span>{t("topYourRank")}</span>
+                    <strong>{competition.myRank ? <RankBadge rank={competition.myRank} /> : "—"}</strong>
                   </span>
-                  <span>
+                  <span className="inline-icon-label">
                     <strong>{competition.myScore}</strong> {t("topPts")}
-                    {competition.myWins > 0 ? ` • ${competition.myWins}⚔️` : ""}
+                    {competition.myWins > 0 && (
+                      <span className="inline-icon-label" style={{ gap: 2 }}>
+                        • {competition.myWins}
+                        <CyberIcon name="arena" size={12} />
+                      </span>
+                    )}
                   </span>
                 </div>
               </>
@@ -305,8 +333,14 @@ export function ShopLeaderboardTab({
                     className={`row-between lb-row ${e.isMe ? "lb-me" : ""}`}
                   >
                     <span>
-                      <strong>{rankMedal(e.rank)}</strong> {e.nickname}
-                      {e.wins > 0 && <span className="card-sub"> ({e.wins}⚔️)</span>}
+                      <RankBadge rank={e.rank} />
+                      <span>{e.nickname}</span>
+                      {e.wins > 0 && (
+                        <span className="card-sub inline-icon-label" style={{ gap: 2 }}>
+                          ({e.wins}
+                          <CyberIcon name="arena" size={11} />)
+                        </span>
+                      )}
                     </span>
                     <strong>
                       {e.score} {t("topPts")}
@@ -332,7 +366,8 @@ export function ShopLeaderboardTab({
                 className={`row-between lb-row ${e.id === state.user.id ? "lb-me" : ""}`}
               >
                 <span>
-                  <strong>{rankMedal(idx + 1)}</strong> {e.nickname}
+                  <RankBadge rank={idx + 1} />
+                  <span>{e.nickname}</span>
                 </span>
                 <strong>{e.mmr} MMR</strong>
               </div>
@@ -342,27 +377,10 @@ export function ShopLeaderboardTab({
       </div>
 
       <div className="card">
-        <div className="row-between">
-          <div>
-            <div className="card-title">{t("topReferralTitle")}</div>
-            <div className="card-sub">{t("topReferralSub")}</div>
-          </div>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() =>
-              shareLink(
-                `https://t.me/cyber_bastion_bot/game?startapp=ref_${state.user.id}`,
-                t("topInviteShareText")
-              )
-            }
-          >
-            {t("topInvite")}
-          </button>
+        <div className="card-title inline-icon-label">
+          <span>{t("topStarsShopTitle")}</span>
+          <CyberIcon name="star" size={14} />
         </div>
-      </div>
-
-      <div className="card">
-        <div className="card-title">{t("topStarsShopTitle")}</div>
         <div className="modules-list" style={{ marginTop: 8 }}>
           {STAR_SHOP_PRODUCTS.map((p) => (
             <div key={p.id} className="row-between shop-row">
@@ -374,7 +392,7 @@ export function ShopLeaderboardTab({
                 className="btn btn-accent btn-sm"
                 onClick={async () => {
                   try {
-                    const res = await createStarInvoice(token, p.id);
+                    const res = await createStarInvoice(token, p.id, lang);
                     openTelegramInvoice(res.invoiceUrl, (status) => {
                       if (status === "paid") void onRefreshState();
                     });
@@ -383,7 +401,7 @@ export function ShopLeaderboardTab({
                   }
                 }}
               >
-                {p.starsAmount} ★
+                {p.starsAmount} <CyberIcon name="star" size={13} />
               </button>
             </div>
           ))}
@@ -481,13 +499,18 @@ export function ShopLeaderboardTab({
                       }
                       onClick={() => void handleBuyCbb(item.id)}
                     >
-                      {!season.cbbShopUnlocked
-                        ? t("topLockedS2")
-                        : maxed
-                          ? "MAX"
-                          : buyingCbbId === item.id
-                            ? "..."
-                            : `${cost} CBB`}
+                      {!season.cbbShopUnlocked ? (
+                        <>
+                          <CyberIcon name="lock" size={12} />
+                          <span>{t("topLockedS2")}</span>
+                        </>
+                      ) : maxed ? (
+                        "MAX"
+                      ) : buyingCbbId === item.id ? (
+                        "..."
+                      ) : (
+                        `${cost} CBB`
+                      )}
                     </button>
                   </div>
                 );

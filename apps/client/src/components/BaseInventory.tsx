@@ -19,6 +19,7 @@ interface BaseInventoryProps {
   state: HydratedPlayerState;
   busy: boolean;
   onEquipItem: (itemId: string, unitId: UnitId) => void;
+  onSalvageItem: (itemId: string) => void;
 }
 
 const CATEGORIES: Array<{ id: InventoryCategory | "all"; labelKey: UiKey; icon?: CyberIconName }> = [
@@ -30,6 +31,14 @@ const CATEGORIES: Array<{ id: InventoryCategory | "all"; labelKey: UiKey; icon?:
   { id: "ammo", labelKey: "invCatAmmo", icon: "ammo" },
 ];
 
+const CATEGORY_ICON: Record<InventoryCategory, CyberIconName> = {
+  shield: "shield",
+  weapon: "weapon",
+  armor: "armor",
+  coils: "coil",
+  ammo: "ammo",
+};
+
 const CATEGORY_LABEL_KEY: Record<InventoryCategory, UiKey> = {
   shield: "invCatLabelShield",
   weapon: "invCatLabelWeapon",
@@ -38,7 +47,7 @@ const CATEGORY_LABEL_KEY: Record<InventoryCategory, UiKey> = {
   ammo: "invCatLabelAmmo",
 };
 
-export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) {
+export function BaseInventory({ state, busy, onEquipItem, onSalvageItem }: BaseInventoryProps) {
   const { t, moduleName, unitName, inventoryItemName } = useI18n();
   const [filter, setFilter] = useState<InventoryCategory | "all">("all");
   const [showDropPool, setShowDropPool] = useState(false);
@@ -84,7 +93,10 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
       <div className="card compact-card">
         <div className="row-between">
           <div>
-            <div className="card-title">{t("invTitle", { count: totalItems })}</div>
+            <div className="card-title inline-icon-label">
+              <CyberIcon name="storage" size={15} />
+              <span>{t("invTitle", { count: totalItems })}</span>
+            </div>
             <div className="card-sub">{t("invSubtitle")}</div>
           </div>
           <button
@@ -139,7 +151,7 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
                         itemId={item.id}
                         alt={itemName}
                         className="inventory-icon-img"
-                        fallback={item.icon}
+                        fallback={<CyberIcon name={CATEGORY_ICON[item.category]} size={18} />}
                       />
                       <span className="inventory-3d-badge">3D</span>
                     </button>
@@ -154,17 +166,32 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
                       </div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs nowrap"
-                    title={t("mapView3dTitle", { name: itemName })}
-                    onClick={() => {
-                      hapticSelect();
-                      setInspectItemId(item.id);
-                    }}
-                  >
-                    3D
-                  </button>
+                  <div className="inventory-head-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs nowrap inline-icon-label"
+                      disabled={busy || qty < 1}
+                      title={t("invSalvageTitle")}
+                      onClick={() => {
+                        hapticSelect();
+                        onSalvageItem(item.id);
+                      }}
+                    >
+                      <span>{t("invSalvageBtn")}</span>
+                      <CyberIcon name="core" size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs nowrap"
+                      title={t("mapView3dTitle", { name: itemName })}
+                      onClick={() => {
+                        hapticSelect();
+                        setInspectItemId(item.id);
+                      }}
+                    >
+                      3D
+                    </button>
+                  </div>
                 </div>
 
                 <div className="inventory-equip-row">
@@ -188,11 +215,19 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
                         }
                         onClick={() => onEquipItem(item.id, uid)}
                       >
-                        {alreadyEquipped
-                          ? `✓ ${uName}`
-                          : unlocked
-                          ? t("invEquipArrow", { name: uName })
-                          : `🔒 ${uName}`}
+                        {alreadyEquipped ? (
+                          <>
+                            <CyberIcon name="check" size={11} />
+                            <span>{uName}</span>
+                          </>
+                        ) : unlocked ? (
+                          t("invEquipArrow", { name: uName })
+                        ) : (
+                          <>
+                            <CyberIcon name="lock" size={11} />
+                            <span>{uName}</span>
+                          </>
+                        )}
                       </button>
                     );
                   })}
@@ -205,8 +240,9 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
 
       {showDropPool && (
         <div className="card compact-card">
-          <div className="card-title" style={{ marginBottom: 6 }}>
-            {t("invCatalogTitle")}
+          <div className="card-title inline-icon-label" style={{ marginBottom: 6 }}>
+            <CyberIcon name="gift" size={15} />
+            <span>{t("invCatalogTitle")}</span>
           </div>
           <div className="inventory-catalog-grid">
             {dropPoolDefs.map((item) => {
@@ -231,15 +267,17 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
                         itemId={item.id}
                         alt={catItemName}
                         className="inventory-icon-img"
-                        fallback={item.icon}
+                        fallback={<CyberIcon name={CATEGORY_ICON[item.category]} size={16} />}
                       />
                     </span>
                     <strong>{catItemName}</strong>
                     <span className="inventory-catalog-3d">3D</span>
                   </span>
-                  <span className="card-sub">
-                    {formatBonusSummary(item.id)} • {moduleName(item.sourceModuleId)}
-                    {built ? " ✓" : " 🔒"}
+                  <span className="card-sub inline-icon-label" style={{ gap: 4 }}>
+                    <span>
+                      {formatBonusSummary(item.id)} • {moduleName(item.sourceModuleId)}
+                    </span>
+                    <CyberIcon name={built ? "check" : "lock"} size={11} />
                   </span>
                 </button>
               );
@@ -265,6 +303,7 @@ export function BaseInventory({ state, busy, onEquipItem }: BaseInventoryProps) 
               state={state}
               busy={busy}
               onEquipItem={onEquipItem}
+              onSalvageItem={onSalvageItem}
               onClose={() => setInspectItemId(null)}
             />
           </Suspense>

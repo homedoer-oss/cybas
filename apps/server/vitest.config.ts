@@ -9,6 +9,8 @@ export default defineWorkersConfig({
           bindings: {
             ALLOW_DEV_AUTH: "true",
             JWT_SECRET: "test-jwt-secret-min-32-characters-long",
+            ADSGRAM_REWARD_SECRET: "test-adsgram-secret",
+            WEBHOOK_SECRET: "test-webhook-secret",
           },
         },
       },

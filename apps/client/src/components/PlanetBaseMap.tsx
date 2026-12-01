@@ -16,6 +16,7 @@ import {
 import type { HydratedPlayerState } from "../api";
 import type { BigNum, ModuleState } from "@cyber-bastion/shared";
 import { useI18n } from "../i18n";
+import { CyberIcon, StarStrip } from "./CyberIcon";
 
 export type BuyMult = 1 | 10 | "MAX";
 
@@ -396,14 +397,25 @@ export function PlanetBaseMap({
                   alt={moduleName(cfg.id)}
                   draggable={false}
                 />
-                <span className="plot-badge">
-                  {mod.unlocked
-                    ? `Lv.${mod.level}`
-                    : coreBlocked
-                    ? t("mapBadgeCoreReq", { level: cfg.requiredCoreLevel })
-                    : modBlocked && cfg.requiredModuleId
-                    ? `🏗 ${moduleName(cfg.requiredModuleId)}`
-                    : t("mapBadgeReady")}
+                <span className="plot-badge inline-icon-label" style={{ gap: 3 }}>
+                  {mod.unlocked ? (
+                    `Lv.${mod.level}`
+                  ) : coreBlocked ? (
+                    <>
+                      <CyberIcon name="lock" size={10} />
+                      <span>{t("mapBadgeCoreReq", { level: cfg.requiredCoreLevel })}</span>
+                    </>
+                  ) : modBlocked && cfg.requiredModuleId ? (
+                    <>
+                      <CyberIcon name="construct" size={10} />
+                      <span>{moduleName(cfg.requiredModuleId)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <CyberIcon name="lock" size={10} />
+                      <span>{t("mapBadgeReady")}</span>
+                    </>
+                  )}
                 </span>
               </button>
             );
@@ -419,7 +431,8 @@ export function PlanetBaseMap({
             disabled={busy}
             onClick={onCollect}
           >
-            ⚡ +{formatBigNum(livePending)}
+            <CyberIcon name="energy" size={13} />
+            <span>+{formatBigNum(livePending)}</span>
           </button>
         )}
 
@@ -430,7 +443,7 @@ export function PlanetBaseMap({
             onClick={() => applyZoom(cam.zoom - 0.15)}
             aria-label={t("mapZoomOut")}
           >
-            －
+            <CyberIcon name="minus" size={14} />
           </button>
           <span className="planet-zoom-label">{Math.round(cam.zoom * 100)}%</span>
           <button
@@ -439,7 +452,7 @@ export function PlanetBaseMap({
             onClick={() => applyZoom(cam.zoom + 0.15)}
             aria-label={t("mapZoomIn")}
           >
-            ＋
+            <CyberIcon name="plus" size={14} />
           </button>
           <button
             type="button"
@@ -447,7 +460,7 @@ export function PlanetBaseMap({
             onClick={() => focusOnModule("energy_core", DEFAULT_ZOOM)}
             aria-label={t("mapCenterBase")}
           >
-            ⌖
+            <CyberIcon name="crosshair" size={14} />
           </button>
         </div>
 
@@ -480,19 +493,33 @@ export function PlanetBaseMap({
                 <span className="truncate">{moduleName(selectedCfg.id)}</span>
                 {selectedMod.unlocked && <span className="tag">Lv.{selectedMod.level}</span>}
               </div>
-              <div className="card-sub">
-                {selectedMod.unlocked
-                  ? `${"★".repeat(selectedMod.stars)} • +${formatBigNum(selectedRate)}/${t("unitSec")}${
-                      feedsCfg ? ` • ${t("mapFeeds", { name: moduleName(feedsCfg.id) })}` : ""
-                    }`
-                  : lockedByCore
-                  ? t("mapNeedCore", {
-                      req: coreGate.requiredCoreLevel,
-                      cur: coreGate.currentCoreLevel,
-                    })
-                  : lockedByModule && reqModCfg
-                  ? t("mapBuildFirst", { name: moduleName(reqModCfg.id) })
-                  : t("mapReadyToBuild")}
+              <div className="card-sub inline-icon-label" style={{ gap: 4 }}>
+                {selectedMod.unlocked ? (
+                  <>
+                    <StarStrip stars={selectedMod.stars} size={11} />
+                    <span>
+                      • +{formatBigNum(selectedRate)}/{t("unitSec")}
+                      {feedsCfg ? ` • ${t("mapFeeds", { name: moduleName(feedsCfg.id) })}` : ""}
+                    </span>
+                  </>
+                ) : lockedByCore ? (
+                  <>
+                    <CyberIcon name="lock" size={11} />
+                    <span>
+                      {t("mapNeedCore", {
+                        req: coreGate.requiredCoreLevel,
+                        cur: coreGate.currentCoreLevel,
+                      })}
+                    </span>
+                  </>
+                ) : lockedByModule && reqModCfg ? (
+                  <>
+                    <CyberIcon name="construct" size={11} />
+                    <span>{t("mapBuildFirst", { name: moduleName(reqModCfg.id) })}</span>
+                  </>
+                ) : (
+                  <span>{t("mapReadyToBuild")}</span>
+                )}
               </div>
             </div>
           </div>
@@ -553,7 +580,9 @@ export function PlanetBaseMap({
               onClick={() => onUpgradeModule(selectedCfg.id, "star", 1)}
               title={t("mapBreakthroughTitle", { level: starReq.requiredLevel })}
             >
-              {t("mapBreakthrough")} • {starReq.cores}💠
+              <CyberIcon name="star" size={12} />
+              <span>{t("mapBreakthrough")} • {starReq.cores}</span>
+              <CyberIcon name="core" size={12} />
             </button>
           )}
         </div>

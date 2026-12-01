@@ -63,7 +63,7 @@ export const CBB_SHOP_ITEMS: readonly CbbShopItemConfig[] = [
   },
   {
     id: "cbb_energy_cap",
-    titleUk: "Енергокомірка +1⚡",
+    titleUk: "Енергокомірка +1",
     descUk: "+1 до максимального запасу енергії назавжди",
     permanent: true,
     maxLevel: 3,

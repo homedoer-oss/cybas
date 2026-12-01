@@ -11,9 +11,10 @@
     "run_worker_first": ["/api/*", "/ws/*"]
   },
   "vars": {
-    "ALLOW_DEV_AUTH": "true",
+    "ALLOW_DEV_AUTH": "false",
     "BOT_USERNAME": "cyber_bastion_bot",
-    "APP_NAME": "game"
+    "APP_NAME": "game",
+    "TG_CHANNEL_ID": "@cyber_bastion"
   },
   "d1_databases": [
     {

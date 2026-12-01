@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NICKNAME_MAX_LEN, NameValidationError, validateNickname } from "@cyber-bastion/shared";
-import { HydratedPlayerState, updateNickname } from "../api";
+import { HydratedPlayerState, updateNickname, updatePreferences } from "../api";
 import { LANGUAGES, useI18n } from "../i18n";
 import { isSoundMuted, toggleSoundMute } from "../sound";
 import { hapticNotify, hapticSelect } from "../tma";
@@ -10,9 +10,11 @@ import { CyberIcon } from "./CyberIcon";
 interface SettingsModalProps {
   token: string;
   currentNickname: string;
+  notifyOffline: boolean;
   theme: ThemeId;
   onSelectTheme: (id: ThemeId) => void;
   onStateChange: (next: HydratedPlayerState) => void;
+  onOpenGuide: () => void;
   onError: (msg: string) => void;
   onClose: () => void;
 }
@@ -20,14 +22,17 @@ interface SettingsModalProps {
 export function SettingsModal({
   token,
   currentNickname,
+  notifyOffline,
   theme,
   onSelectTheme,
   onStateChange,
+  onOpenGuide,
   onError,
   onClose,
 }: SettingsModalProps) {
   const { lang, setLang, t, themeName, themeDesc } = useI18n();
   const [muted, setMuted] = useState(isSoundMuted());
+  const [savingNotify, setSavingNotify] = useState(false);
   const [nickInput, setNickInput] = useState(currentNickname);
   const [savingNick, setSavingNick] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -119,7 +124,7 @@ export function SettingsModal({
                     hapticSelect();
                   }}
                 >
-                  <span>{opt.flag}</span>
+                  <span className="lang-code">{opt.flag}</span>
                   <span className="truncate">{opt.nativeName}</span>
                 </button>
               );
@@ -166,6 +171,25 @@ export function SettingsModal({
 
         <div className="row-between settings-sound-row">
           <div>
+            <div className="module-name">{t("settingsGuideTitle")}</div>
+            <div className="card-sub">{t("settingsGuideSub")}</div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-accent btn-sm nowrap"
+            onClick={() => {
+              hapticSelect();
+              onClose();
+              onOpenGuide();
+            }}
+          >
+            <CyberIcon name="guide" size={15} />
+            <span>{t("settingsGuideOpenBtn")}</span>
+          </button>
+        </div>
+
+        <div className="row-between settings-sound-row">
+          <div>
             <div className="module-name">{t("settingsSoundTitle")}</div>
             <div className="card-sub">{t("settingsSoundSub")}</div>
           </div>
@@ -179,6 +203,32 @@ export function SettingsModal({
           >
             <CyberIcon name={muted ? "soundOff" : "soundOn"} size={15} />
             <span>{muted ? t("settingsSoundOff") : t("settingsSoundOn")}</span>
+          </button>
+        </div>
+
+        <div className="row-between settings-sound-row">
+          <div>
+            <div className="module-name">{t("settingsNotifyTitle")}</div>
+            <div className="card-sub">{t("settingsNotifySub")}</div>
+          </div>
+          <button
+            type="button"
+            className={`btn btn-sm nowrap ${notifyOffline ? "btn-primary" : "btn-ghost"}`}
+            disabled={savingNotify}
+            onClick={async () => {
+              setSavingNotify(true);
+              try {
+                const res = await updatePreferences(token, !notifyOffline);
+                onStateChange(res.state);
+                hapticSelect();
+              } catch (err) {
+                onError(err instanceof Error ? err.message : t("actionFailed"));
+              } finally {
+                setSavingNotify(false);
+              }
+            }}
+          >
+            <span>{notifyOffline ? t("settingsNotifyOn") : t("settingsNotifyOff")}</span>
           </button>
         </div>
 

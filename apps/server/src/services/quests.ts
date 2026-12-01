@@ -13,6 +13,7 @@ import {
   toApproxNumber,
   toString,
 } from "@cyber-bastion/shared";
+import { incrementClanQuestProgress } from "./clans.js";
 
 export interface QuestProgressView {
   id: QuestId;
@@ -99,6 +100,22 @@ export async function incrementQuestProgress(
     )
     .bind(userId, dateStr, questId, Math.min(cfg.target, delta), cfg.target, delta)
     .run();
+
+  const clanQuestMap: Partial<Record<QuestId, "clan_collect_10" | "clan_upgrades_10" | "clan_pvp_6">> = {
+    collect_3: "clan_collect_10",
+    upgrade_3: "clan_upgrades_10",
+    play_pvp_2: "clan_pvp_6",
+  };
+  const clanQuestId = clanQuestMap[questId];
+  if (clanQuestId) {
+    const userRow = await db
+      .prepare("SELECT clan_id FROM users WHERE id = ?")
+      .bind(userId)
+      .first<{ clan_id: string | null }>();
+    if (userRow?.clan_id) {
+      await incrementClanQuestProgress(db, userRow.clan_id, clanQuestId, delta);
+    }
+  }
 }
 
 export async function claimQuestReward(

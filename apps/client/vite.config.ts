@@ -16,5 +16,17 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("meshopt_decoder")) return "meshopt";
+          if (id.includes("three")) return "three-vendor";
+          if (id.includes("react-dom") || id.includes(`${"/"}react${"/"}`) || id.includes("\\react\\") || id.includes("scheduler")) {
+            return "react-vendor";
+          }
+        },
+      },
+    },
   },
 });

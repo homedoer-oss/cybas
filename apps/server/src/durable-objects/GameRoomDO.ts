@@ -13,6 +13,7 @@ import {
   simulateCombatRound,
 } from "@cyber-bastion/shared";
 import { applyMatchRewardToPlayer } from "../services/tycoon.js";
+import { recordBotMatchOutcome } from "../services/bots.js";
 import type { MatchRosterUnit } from "./MatchmakerDO.js";
 
 export interface RoomParticipant {
@@ -420,8 +421,8 @@ export class GameRoomDO extends DurableObject<Env> {
       else if (state.scores.p2 > state.scores.p1) overallWinner = "p2";
       await this.finishMatch(state, overallWinner);
     } else {
-      // Give clients time to animate combat before next prep phase
-      const nextRoundAt = Date.now() + Math.min(12_000, Math.max(4_000, Math.round(result.durationMs * 0.65) + 1500));
+      // Give clients enough time to render and animate the round at 1x speed
+      const nextRoundAt = Date.now() + Math.min(18_000, Math.max(5_000, result.durationMs + 2_500));
       await this.ctx.storage.setAlarm(nextRoundAt);
     }
   }
@@ -451,6 +452,25 @@ export class GameRoomDO extends DurableObject<Env> {
         `INSERT OR IGNORE INTO match_players (match_id, user_id, rounds_won, mmr_delta, cores_reward, is_bot) VALUES (?, ?, ?, ?, ?, ?)`
       ).bind(state.roomId, state.p2.userId, state.scores.p2, p2MmrDelta, p2Cores, state.p2.isBot ? 1 : 0),
     ]);
+
+    if (state.mode === "ranked") {
+      if (state.p1.isBot && state.p1.userId.startsWith("npc_bot_")) {
+        await recordBotMatchOutcome(
+          this.env.DB,
+          state.p1.userId,
+          p1MmrDelta,
+          winnerSide === "p1"
+        );
+      }
+      if (state.p2.isBot && state.p2.userId.startsWith("npc_bot_")) {
+        await recordBotMatchOutcome(
+          this.env.DB,
+          state.p2.userId,
+          p2MmrDelta,
+          winnerSide === "p2"
+        );
+      }
+    }
 
     if (!state.p1.isBot) {
       const p1Won = winnerSide === "p1";

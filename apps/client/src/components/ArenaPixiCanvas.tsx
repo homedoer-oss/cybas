@@ -57,6 +57,8 @@ export function ArenaPixiCanvas({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const speedRef = useRef(speedMultiplier);
   speedRef.current = speedMultiplier;
+  const onCompleteRef = useRef(onPlaybackComplete);
+  onCompleteRef.current = onPlaybackComplete;
 
   useEffect(() => {
     let destroyed = false;
@@ -204,7 +206,7 @@ export function ArenaPixiCanvas({
         const maxMana = UNIT_CONFIGS[u.unitId].maxMana;
 
         const shieldText = new Text({
-          text: u.shield > 0 ? `🛡${u.shield}` : "",
+          text: u.shield > 0 ? `SHD ${u.shield}` : "",
           style: { fontSize: 10, fill: 0x38bdf8, fontWeight: "bold" },
         });
         shieldText.anchor.set(0.5);
@@ -441,7 +443,7 @@ export function ArenaPixiCanvas({
             if (a) {
               a.mana = 0;
               drawMana(a);
-              spawnPop(a.root.x, a.root.y - 6, "⚡ULT!", 0xfacc15, 15);
+              spawnPop(a.root.x, a.root.y - 6, "ULT!", 0xfacc15, 15);
               spawnRing(a.root.x, a.root.y, 0xfacc15, 38);
               shakeAmp = Math.max(shakeAmp, 5.5);
               playSkillSfx();
@@ -460,7 +462,7 @@ export function ArenaPixiCanvas({
               drawShieldBar(target, ev.shieldLeft);
               target.mana = Math.min(target.maxMana, target.mana + 10);
               drawMana(target);
-              target.shieldText.text = ev.shieldLeft > 0 ? `🛡${ev.shieldLeft}` : "";
+              target.shieldText.text = ev.shieldLeft > 0 ? `SHD ${ev.shieldLeft}` : "";
               target.hitFlash = 4;
               if (ev.isCrit) {
                 spawnPop(target.root.x, target.root.y, `CRIT -${ev.amount}`, 0xfbbf24, 15);
@@ -481,14 +483,14 @@ export function ArenaPixiCanvas({
           } else if (ev.type === "shield") {
             const target = unitMap.get(ev.targetId);
             if (target) {
-              target.shieldText.text = `🛡${ev.amount}`;
+              target.shieldText.text = `SHD ${ev.amount}`;
               drawShieldBar(target, ev.amount);
               spawnRing(target.root.x, target.root.y, 0x38bdf8, 28);
             }
           } else if (ev.type === "stun") {
             const target = unitMap.get(ev.targetId);
             if (target) {
-              spawnPop(target.root.x, target.root.y - 10, "❄ STUN", 0x67e8f9, 12);
+              spawnPop(target.root.x, target.root.y - 10, "STUN", 0x67e8f9, 12);
             }
           } else if (ev.type === "die") {
             const target = unitMap.get(ev.targetId);
@@ -501,7 +503,7 @@ export function ArenaPixiCanvas({
 
         if (idx >= events.length && floats.length === 0 && rings.length === 0) {
           if (timerId !== null) window.clearInterval(timerId);
-          onPlaybackComplete?.();
+          onCompleteRef.current?.();
         }
       }, tickMs);
     })();

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import {
+  ModuleId,
+  TutorialStepDef,
   add,
   floorWhole,
   formatBigNum,
@@ -9,13 +11,26 @@ import {
   toApproxNumber,
   toString,
 } from "@cyber-bastion/shared";
-import { HydratedPlayerState, authenticateTelegram, collectCredits, fetchQuests } from "./api";
+import {
+  HydratedPlayerState,
+  authenticateTelegram,
+  collectCredits,
+  fetchClans,
+  fetchDailyCheckin,
+  fetchPlayerState,
+  fetchQuests,
+} from "./api";
 import { ClanQuestsTab } from "./components/ClanQuestsTab";
+import { FriendsTab } from "./components/FriendsTab";
+import { MissionsTab } from "./components/MissionsTab";
 import { SettingsModal } from "./components/SettingsModal";
 import { SquadArena } from "./components/SquadArena";
 import { ShopLeaderboardTab } from "./components/ShopLeaderboardTab";
 import { TopHud } from "./components/TopHud";
 import { CyberIcon } from "./components/CyberIcon";
+import { GameLoader } from "./components/GameLoader";
+import { TutorialBanner } from "./components/TutorialBanner";
+import { TutorialGuideModal } from "./components/TutorialGuideModal";
 import { TycoonBase } from "./components/TycoonBase";
 import { WalletModal } from "./components/WalletModal";
 import { useI18n } from "./i18n";
@@ -23,7 +38,7 @@ import { playCollectSfx } from "./sound";
 import { ThemeId, applyTheme, getSavedTheme } from "./themes";
 import { getInitData, getStartParam, hapticImpact, initTma } from "./tma";
 
-type TabKey = "base" | "arena" | "clan" | "shop";
+type TabKey = "base" | "arena" | "missions" | "clan" | "friends" | "shop";
 
 export function App() {
   const { t } = useI18n();
@@ -33,10 +48,17 @@ export function App() {
   const [duelCodeFromLink, setDuelCodeFromLink] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [liveTickSec, setLiveTickSec] = useState(0);
-  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
   const [readyQuestsCount, setReadyQuestsCount] = useState(0);
+  const [readyClanQuestsCount, setReadyClanQuestsCount] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [baseFocusRequest, setBaseFocusRequest] = useState<{
+    subTab: "map" | "inventory";
+    moduleId?: ModuleId;
+    key: number;
+  } | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(() => {
     try {
       return localStorage.getItem("cb_wallet_addr");
@@ -55,12 +77,26 @@ export function App() {
       const auth = await authenticateTelegram(getInitData(), getStartParam());
       setToken(auth.token);
       setState(auth.state);
+      const shouldShowWelcome =
+        auth.state.tycoon.offlineElapsedSec >= 60 &&
+        fromString(auth.state.tycoon.pendingStr).m > 0;
+      setShowWelcome(shouldShowWelcome);
       if (auth.startParam?.startsWith("duel_")) {
         setDuelCodeFromLink(auth.startParam.slice(5));
         setTab("arena");
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("authFailed"));
+    }
+  }
+
+  async function refreshState() {
+    if (!token) return;
+    try {
+      const res = await fetchPlayerState(token);
+      setState(res.state);
+    } catch {
+      // Ignore transient refresh errors
     }
   }
 
@@ -76,30 +112,35 @@ export function App() {
   }, [state?.tycoon.lastCollectedAt]);
 
   useEffect(() => {
-    if (!errorMsg) return;
+    if (!errorMsg || !token || !state) return;
     const id = window.setTimeout(() => setErrorMsg(null), 3500);
     return () => window.clearTimeout(id);
-  }, [errorMsg]);
+  }, [errorMsg, token, state]);
 
   useEffect(() => {
     if (!token) return;
-    fetchQuests(token)
-      .then((res) => {
-        setReadyQuestsCount(
-          res.quests.filter((q) => !q.claimed && q.progress >= q.target).length
-        );
+    Promise.all([fetchQuests(token), fetchDailyCheckin(token), fetchClans(token)])
+      .then(([qRes, dRes, cRes]) => {
+        const questsReady = qRes.quests.filter((q) => !q.claimed && q.progress >= q.target).length;
+        const dailyReady = dRes.daily.canClaim ? 1 : 0;
+        setReadyQuestsCount(questsReady + dailyReady);
+        const clanReady = cRes.myClan
+          ? (cRes.clanQuests ?? []).filter((q) => !q.claimed && q.progress >= q.target).length
+          : 0;
+        setReadyClanQuestsCount(clanReady);
       })
       .catch(() => {});
-  }, [token, state?.tycoon.lastCollectedAt, tab]);
+  }, [token, state?.tycoon.lastCollectedAt, state?.user.cores, state?.user.hardGems, state?.user.clanId, tab]);
 
   if (!token || !state) {
     return (
-      <main className="app-shell loading-screen">
-        <div className="loader-card">
-          <h1>CYBER BASTION</h1>
-          <p>{errorMsg ? t("errorPrefix", { msg: errorMsg }) : t("initializing")}</p>
-        </div>
-      </main>
+      <GameLoader
+        errorMsg={errorMsg}
+        onRetry={() => {
+          setErrorMsg(null);
+          void login();
+        }}
+      />
     );
   }
 
@@ -111,10 +152,6 @@ export function App() {
     fromString(state.tycoon.storageCapStr)
   );
   const liveCreditsStr = toString(add(fromString(state.tycoon.creditsStr), livePending));
-  const showWelcome =
-    !welcomeDismissed &&
-    state.tycoon.offlineElapsedSec >= 60 &&
-    fromString(state.tycoon.pendingStr).m > 0;
 
   const storageCapNum = toApproxNumber(fromString(state.tycoon.storageCapStr));
   const storageNearlyFull =
@@ -148,7 +185,7 @@ export function App() {
             }
           }}
           onStateChange={setState}
-          onRefreshState={login}
+          onRefreshState={refreshState}
           onError={setErrorMsg}
           onClose={() => setWalletOpen(false)}
         />
@@ -158,14 +195,36 @@ export function App() {
         <SettingsModal
           token={token}
           currentNickname={state.user.nickname}
+          notifyOffline={state.user.notifyOffline ?? true}
           theme={theme}
           onSelectTheme={(id) => {
             applyTheme(id);
             setTheme(id);
           }}
           onStateChange={setState}
+          onOpenGuide={() => setGuideOpen(true)}
           onError={setErrorMsg}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {guideOpen && (
+        <TutorialGuideModal
+          token={token}
+          tutorial={state.tutorial}
+          onStateChange={setState}
+          onNavigateStep={(step: TutorialStepDef) => {
+            setTab(step.targetTab);
+            if (step.targetTab === "base") {
+              setBaseFocusRequest({
+                subTab: step.targetSubTab ?? "map",
+                moduleId: step.focusModuleId,
+                key: Date.now(),
+              });
+            }
+          }}
+          onError={setErrorMsg}
+          onClose={() => setGuideOpen(false)}
         />
       )}
 
@@ -191,13 +250,13 @@ export function App() {
                   } catch {
                     // Ignore transient error
                   } finally {
-                    setWelcomeDismissed(true);
+                    setShowWelcome(false);
                   }
                 }}
               >
                 {t("collectCredits")}
               </button>
-              <button className="btn btn-ghost" onClick={() => setWelcomeDismissed(true)}>
+              <button className="btn btn-ghost" onClick={() => setShowWelcome(false)}>
                 {t("later")}
               </button>
             </div>
@@ -205,11 +264,32 @@ export function App() {
         </div>
       )}
 
+      {state.tutorial && (
+        <TutorialBanner
+          token={token}
+          tutorial={state.tutorial}
+          onStateChange={setState}
+          onNavigateStep={(step: TutorialStepDef) => {
+            setTab(step.targetTab);
+            if (step.targetTab === "base") {
+              setBaseFocusRequest({
+                subTab: step.targetSubTab ?? "map",
+                moduleId: step.focusModuleId,
+                key: Date.now(),
+              });
+            }
+          }}
+          onOpenGuide={() => setGuideOpen(true)}
+          onError={setErrorMsg}
+        />
+      )}
+
       <div className="app-body">
         {tab === "base" && (
           <TycoonBase
             token={token}
             state={state}
+            focusRequest={baseFocusRequest}
             onStateChange={setState}
             onOpenSeason={() => setTab("shop")}
             onError={setErrorMsg}
@@ -221,7 +301,14 @@ export function App() {
             state={state}
             initialDuelCode={duelCodeFromLink}
             onStateChange={setState}
-            onRefreshState={login}
+            onRefreshState={refreshState}
+            onError={setErrorMsg}
+          />
+        )}
+        {tab === "missions" && (
+          <MissionsTab
+            token={token}
+            onStateChange={setState}
             onError={setErrorMsg}
           />
         )}
@@ -233,12 +320,19 @@ export function App() {
             onError={setErrorMsg}
           />
         )}
+        {tab === "friends" && (
+          <FriendsTab
+            token={token}
+            state={state}
+            onError={setErrorMsg}
+          />
+        )}
         {tab === "shop" && (
           <ShopLeaderboardTab
             token={token}
             state={state}
             onStateChange={setState}
-            onRefreshState={login}
+            onRefreshState={refreshState}
             onError={setErrorMsg}
           />
         )}
@@ -246,21 +340,30 @@ export function App() {
 
       <nav className="bottom-nav">
         <button className={tab === "base" ? "active" : ""} onClick={() => setTab("base")}>
-          <CyberIcon name="base" size={19} />
+          <CyberIcon name="base" size={18} />
           <span>{t("navBase")}</span>
           {storageNearlyFull && tab !== "base" && <span className="nav-dot" />}
         </button>
         <button className={tab === "arena" ? "active" : ""} onClick={() => setTab("arena")}>
-          <CyberIcon name="arena" size={19} />
+          <CyberIcon name="arena" size={18} />
           <span>{t("navArena")}</span>
         </button>
-        <button className={tab === "clan" ? "active" : ""} onClick={() => setTab("clan")}>
-          <CyberIcon name="clan" size={19} />
-          <span>{t("navClan")}</span>
+        <button className={tab === "missions" ? "active" : ""} onClick={() => setTab("missions")}>
+          <CyberIcon name="missions" size={18} />
+          <span>{t("navMissions")}</span>
           {readyQuestsCount > 0 && <span className="nav-badge">{readyQuestsCount}</span>}
         </button>
+        <button className={tab === "clan" ? "active" : ""} onClick={() => setTab("clan")}>
+          <CyberIcon name="clan" size={18} />
+          <span>{t("navClan")}</span>
+          {readyClanQuestsCount > 0 && <span className="nav-badge">{readyClanQuestsCount}</span>}
+        </button>
+        <button className={tab === "friends" ? "active" : ""} onClick={() => setTab("friends")}>
+          <CyberIcon name="friends" size={18} />
+          <span>{t("navFriends")}</span>
+        </button>
         <button className={tab === "shop" ? "active" : ""} onClick={() => setTab("shop")}>
-          <CyberIcon name="top" size={19} />
+          <CyberIcon name="top" size={18} />
           <span>{t("navTop")}</span>
         </button>
       </nav>

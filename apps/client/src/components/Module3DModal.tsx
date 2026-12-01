@@ -17,7 +17,7 @@ import {
 } from "@cyber-bastion/shared";
 import { HydratedPlayerState, equipModuleMod } from "../api";
 import { useI18n } from "../i18n";
-import { CyberIcon } from "./CyberIcon";
+import { CyberIcon, StarStrip } from "./CyberIcon";
 import { playUpgradeSfx } from "../sound";
 import { hapticImpact, hapticSelect } from "../tma";
 import { LoadedModuleModel, loadModuleModel } from "../three/loadModuleModel";
@@ -314,10 +314,9 @@ export function Module3DModal({
               {localizedModuleName} <span className="tag">T{cfg.tier}</span>
               {moduleState.unlocked && <span className="tag">Lv.{moduleState.level}</span>}
             </div>
-            <div className="card-sub">
-              {"★".repeat(moduleState.stars)}
-              {"☆".repeat(Math.max(0, 5 - moduleState.stars))}{" "}
-              {!moduleState.unlocked && t("mod3dLocked")}
+            <div className="card-sub inline-icon-label">
+              <StarStrip stars={moduleState.stars} />
+              {!moduleState.unlocked && <span>{t("mod3dLocked")}</span>}
             </div>
           </div>
           <button
@@ -344,7 +343,7 @@ export function Module3DModal({
                 hapticSelect();
               }}
             >
-              ⟳
+              <CyberIcon name="rotate" size={15} />
             </button>
             <button
               type="button"
@@ -352,15 +351,18 @@ export function Module3DModal({
               title={t("mod3dResetCamera")}
               onClick={resetCamera}
             >
-              ⌖
+              <CyberIcon name="crosshair" size={15} />
             </button>
           </div>
 
-          <div className="unit3d-hint">
-            {t("mod3dHint", {
-              source: modelSource === "glb" ? "GLB" : t("mod3dPrototype"),
-              cores: playerCores,
-            })}
+          <div className="unit3d-hint inline-icon-label" style={{ gap: 4 }}>
+            <span>
+              {t("mod3dHint", {
+                source: modelSource === "glb" ? "GLB" : t("mod3dPrototype"),
+                cores: playerCores,
+              })}
+            </span>
+            <CyberIcon name="core" size={12} />
           </div>
         </div>
 
@@ -392,13 +394,21 @@ export function Module3DModal({
               disabled={busy || !canLevel}
               onClick={() => onUpgradeModule("level")}
             >
-              {moduleState.unlocked
-                ? `${t("mapUpgrade")} • ${formatBigNum(levelCost)}`
-                : lockedByCore
-                ? t("mod3dNeedCore", { level: coreGate.requiredCoreLevel })
-                : lockedByModule && reqModCfg
-                ? t("mod3dBuildFirst", { name: moduleName(reqModCfg.id) })
-                : `${t("mapBuild")} • ${formatBigNum(levelCost)}`}
+              {moduleState.unlocked ? (
+                `${t("mapUpgrade")} • ${formatBigNum(levelCost)}`
+              ) : lockedByCore ? (
+                <>
+                  <CyberIcon name="lock" size={13} />
+                  <span>{t("mod3dNeedCore", { level: coreGate.requiredCoreLevel })}</span>
+                </>
+              ) : lockedByModule && reqModCfg ? (
+                <>
+                  <CyberIcon name="construct" size={13} />
+                  <span>{t("mod3dBuildFirst", { name: moduleName(reqModCfg.id) })}</span>
+                </>
+              ) : (
+                `${t("mapBuild")} • ${formatBigNum(levelCost)}`
+              )}
             </button>
             {moduleState.unlocked && (
               <button
@@ -407,7 +417,9 @@ export function Module3DModal({
                 disabled={busy || !canStar}
                 onClick={() => onUpgradeModule("star")}
               >
-                {t("mapBreakthrough")} ({starReq.cores}💠)
+                <span>{t("mapBreakthrough")} ({starReq.cores}</span>
+                <CyberIcon name="core" size={12} />
+                <span>)</span>
               </button>
             )}
           </div>
@@ -462,12 +474,21 @@ export function Module3DModal({
                     }}
                   />
                   <span className="unit3d-item-name">{modName(item.id, item.nameUk)}</span>
-                  <span className="unit3d-item-tag">
-                    {isItemEquipped
-                      ? t("mod3dEquippedTag")
-                      : itemOwned
-                      ? t("mod3dOwnedTag")
-                      : `${b.costCores}💠 + ${formatBigNum(bn(b.costCredits))}`}
+                  <span className="unit3d-item-tag inline-icon-label" style={{ gap: 2 }}>
+                    {isItemEquipped ? (
+                      <>
+                        <span>{t("mod3dEquippedTag")}</span>
+                        <CyberIcon name="check" size={11} />
+                      </>
+                    ) : itemOwned ? (
+                      t("mod3dOwnedTag")
+                    ) : (
+                      <>
+                        <span>{b.costCores}</span>
+                        <CyberIcon name="core" size={11} />
+                        <span>+ {formatBigNum(bn(b.costCredits))}</span>
+                      </>
+                    )}
                   </span>
                 </button>
               );

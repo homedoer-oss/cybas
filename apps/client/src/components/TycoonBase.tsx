@@ -22,6 +22,7 @@ import {
   activateOverdrive,
   collectCredits,
   equipInventoryItem,
+  salvageInventoryItem,
   tapReactor,
   upgradeModule,
   upgradeStorage,
@@ -39,6 +40,7 @@ const Module3DModal = lazy(() =>
 interface TycoonBaseProps {
   token: string;
   state: HydratedPlayerState;
+  focusRequest?: { subTab: "map" | "inventory"; moduleId?: ModuleId; key: number } | null;
   onStateChange: (next: HydratedPlayerState) => void;
   onOpenSeason?: () => void;
   onError: (msg: string) => void;
@@ -47,6 +49,7 @@ interface TycoonBaseProps {
 export function TycoonBase({
   token,
   state,
+  focusRequest,
   onStateChange,
   onOpenSeason,
   onError,
@@ -58,6 +61,14 @@ export function TycoonBase({
   const [inspectModuleId, setInspectModuleId] = useState<ModuleId | null>(null);
   const [selectedModuleId, setSelectedModuleId] = useState<ModuleId>("energy_core");
   const [baseSubTab, setBaseSubTab] = useState<"map" | "inventory">("map");
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    setBaseSubTab(focusRequest.subTab);
+    if (focusRequest.moduleId) {
+      setSelectedModuleId(focusRequest.moduleId);
+    }
+  }, [focusRequest]);
   const [collectPulseKey, setCollectPulseKey] = useState(0);
   const [lastCollectedLabel, setLastCollectedLabel] = useState<string | null>(null);
   const [tapFloats, setTapFloats] = useState<Array<{ id: number; text: string; x: number }>>([]);
@@ -226,6 +237,9 @@ export function TycoonBase({
           busy={busy}
           onEquipItem={(itemId, unitId) =>
             void runAction(() => equipInventoryItem(token, itemId, unitId))
+          }
+          onSalvageItem={(itemId) =>
+            void runAction(() => salvageInventoryItem(token, itemId))
           }
         />
       ) : (

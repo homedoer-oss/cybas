@@ -1,12 +1,16 @@
 import type {
+  AdRewardKind,
   CbbUpgradeId,
   CbbUpgradesMap,
+  ClanQuestId,
   CompetitionPeriod,
   CompetitionRewardTier,
   ModuleId,
   ModuleState,
   QuestId,
   SeasonConversionBreakdown,
+  TutorialState,
+  TutorialStepId,
   UnitId,
 } from "@cyber-bastion/shared";
 
@@ -29,6 +33,8 @@ export interface HydratedPlayerState {
     currentSeason: number;
     completedSeasons: number;
     cbbBalance: number;
+    referralCount?: number;
+    notifyOffline?: boolean;
   };
   tycoon: {
     creditsStr: string;
@@ -56,6 +62,7 @@ export interface HydratedPlayerState {
     itemId: string;
     quantity: number;
   }>;
+  tutorial?: TutorialState;
 }
 
 export function getUnitIconUrl(unitId: UnitId): string {
@@ -83,6 +90,69 @@ export interface ClanInfo {
   owner_id: string;
   total_mmr: number;
   member_count: number;
+}
+
+export interface ClanMemberInfo {
+  id: string;
+  nickname: string;
+  mmr: number;
+  isOwner: boolean;
+}
+
+export interface ClanQuestProgressView {
+  id: ClanQuestId;
+  progress: number;
+  target: number;
+  claimed: boolean;
+  rewardCreditsStr: string;
+  rewardMinutes: number;
+  rewardCores: number;
+  rewardGems: number;
+  rewardEnergy: number;
+}
+
+export interface ReferralFriendView {
+  id: string;
+  nickname: string;
+  mmr: number;
+  createdAt: number;
+}
+
+export interface ReferralsOverview {
+  referralCount: number;
+  totalEarnedCores: number;
+  totalEarnedGems: number;
+  referrals: ReferralFriendView[];
+}
+
+export interface DailyCheckinDayView {
+  day: number;
+  creditsStr: string;
+  cores: number;
+  gems: number;
+  energy: number;
+}
+
+export interface DailyCheckinOverview {
+  today: string;
+  streak: number;
+  claimedToday: boolean;
+  canClaim: boolean;
+  nextDayIndex: number;
+  days: DailyCheckinDayView[];
+}
+
+export interface BattleHistoryItem {
+  matchId: string;
+  mode: string;
+  result: "win" | "loss" | "draw";
+  myRounds: number;
+  oppRounds: number;
+  mmrDelta: number;
+  coresReward: number;
+  opponentName: string;
+  opponentIsBot: boolean;
+  endedAt: number;
 }
 
 export interface LeaderboardEntry {
@@ -251,6 +321,34 @@ export function activateOverdrive(token: string): Promise<{ state: HydratedPlaye
   return requestJson("/api/tycoon/overdrive", token, { method: "POST" });
 }
 
+export function fetchPlayerState(token: string): Promise<{ state: HydratedPlayerState }> {
+  return requestJson("/api/tycoon/state", token);
+}
+
+export interface AdViewsStatus {
+  energy: { used: number; limit: number };
+  quest: { used: number; limit: number };
+}
+
+export function fetchAdStatus(token: string): Promise<{ ads: AdViewsStatus }> {
+  return requestJson("/api/ads/status", token);
+}
+
+export function claimClientAdReward(
+  token: string,
+  kind: AdRewardKind
+): Promise<{
+  ok: boolean;
+  reason?: string;
+  ads: AdViewsStatus;
+  state: HydratedPlayerState;
+}> {
+  return requestJson("/api/ads/claim", token, {
+    method: "POST",
+    body: JSON.stringify({ kind }),
+  });
+}
+
 export function fetchQuests(token: string): Promise<{ quests: QuestProgressView[] }> {
   return requestJson("/api/quests", token);
 }
@@ -265,8 +363,53 @@ export function claimQuest(
   });
 }
 
-export function fetchClans(token: string): Promise<{ myClan: ClanInfo | null; clans: ClanInfo[] }> {
+export function fetchClans(
+  token: string
+): Promise<{
+  myClan: ClanInfo | null;
+  myClanMembers: ClanMemberInfo[];
+  clanQuests: ClanQuestProgressView[];
+  clans: ClanInfo[];
+}> {
   return requestJson("/api/clans", token);
+}
+
+export function claimClanQuest(
+  token: string,
+  questId: ClanQuestId
+): Promise<{ clanQuests: ClanQuestProgressView[]; state: HydratedPlayerState }> {
+  return requestJson("/api/clans/quests/claim", token, {
+    method: "POST",
+    body: JSON.stringify({ questId }),
+  });
+}
+
+export function fetchReferrals(token: string): Promise<{ referrals: ReferralsOverview }> {
+  return requestJson("/api/referrals", token);
+}
+
+export function fetchDailyCheckin(token: string): Promise<{ daily: DailyCheckinOverview }> {
+  return requestJson("/api/daily", token);
+}
+
+export function claimDailyCheckin(
+  token: string
+): Promise<{ daily: DailyCheckinOverview; state: HydratedPlayerState }> {
+  return requestJson("/api/daily/claim", token, { method: "POST" });
+}
+
+export function fetchBattleHistory(token: string): Promise<{ history: BattleHistoryItem[] }> {
+  return requestJson("/api/matches/history", token);
+}
+
+export function updatePreferences(
+  token: string,
+  notifyOffline: boolean
+): Promise<{ state: HydratedPlayerState }> {
+  return requestJson("/api/profile/preferences", token, {
+    method: "POST",
+    body: JSON.stringify({ notifyOffline }),
+  });
 }
 
 export function createClan(
@@ -325,6 +468,16 @@ export function equipInventoryItem(
   return requestJson("/api/inventory/equip", token, {
     method: "POST",
     body: JSON.stringify({ itemId, unitId }),
+  });
+}
+
+export function salvageInventoryItem(
+  token: string,
+  itemId: string
+): Promise<{ state: HydratedPlayerState }> {
+  return requestJson("/api/inventory/salvage", token, {
+    method: "POST",
+    body: JSON.stringify({ itemId }),
   });
 }
 
@@ -402,10 +555,34 @@ export function withdrawCbbToTon(
   });
 }
 
-export function createStarInvoice(token: string, productId: string): Promise<{ invoiceUrl: string }> {
+export function createStarInvoice(
+  token: string,
+  productId: string,
+  lang?: string
+): Promise<{ invoiceUrl: string }> {
   return requestJson("/api/shop/invoice", token, {
     method: "POST",
-    body: JSON.stringify({ productId }),
+    body: JSON.stringify({ productId, lang }),
+  });
+}
+
+export function claimTutorialStep(
+  token: string,
+  stepId: TutorialStepId
+): Promise<{ state: HydratedPlayerState }> {
+  return requestJson("/api/tutorial/claim", token, {
+    method: "POST",
+    body: JSON.stringify({ stepId }),
+  });
+}
+
+export function setTutorialDismissed(
+  token: string,
+  dismissed: boolean
+): Promise<{ state: HydratedPlayerState }> {
+  return requestJson("/api/tutorial/dismiss", token, {
+    method: "POST",
+    body: JSON.stringify({ dismissed }),
   });
 }
 

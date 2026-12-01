@@ -19,6 +19,7 @@ export interface Item3DModalProps {
   state: HydratedPlayerState;
   busy: boolean;
   onEquipItem: (itemId: string, unitId: UnitId) => void;
+  onSalvageItem?: (itemId: string) => void;
   onClose: () => void;
 }
 
@@ -45,6 +46,7 @@ export function Item3DModal({
   state,
   busy,
   onEquipItem,
+  onSalvageItem,
   onClose,
 }: Item3DModalProps) {
   const { t, moduleName, unitName, slotLabel, inventoryItemName } = useI18n();
@@ -274,7 +276,7 @@ export function Item3DModal({
                 hapticSelect();
               }}
             >
-              ⟳
+              <CyberIcon name="rotate" size={15} />
             </button>
             <button
               type="button"
@@ -282,7 +284,7 @@ export function Item3DModal({
               title={t("mod3dResetCamera")}
               onClick={resetCamera}
             >
-              ⌖
+              <CyberIcon name="crosshair" size={15} />
             </button>
           </div>
 
@@ -329,16 +331,38 @@ export function Item3DModal({
                   }
                   onClick={() => onEquipItem(item.id, uid)}
                 >
-                  {alreadyEquipped
-                    ? `✓ ${uName}`
-                    : unlocked
-                    ? quantity > 0
-                      ? t("invEquipArrow", { name: uName })
-                      : uName
-                    : `🔒 ${uName}`}
+                  {alreadyEquipped ? (
+                    <>
+                      <CyberIcon name="check" size={11} />
+                      <span>{uName}</span>
+                    </>
+                  ) : unlocked ? (
+                    quantity > 0 ? (
+                      t("invEquipArrow", { name: uName })
+                    ) : (
+                      uName
+                    )
+                  ) : (
+                    <>
+                      <CyberIcon name="lock" size={11} />
+                      <span>{uName}</span>
+                    </>
+                  )}
                 </button>
               );
             })}
+            {onSalvageItem && quantity > 0 && (
+              <button
+                type="button"
+                className="chip chip-xs"
+                disabled={busy}
+                title={t("invSalvageTitle")}
+                onClick={() => onSalvageItem(item.id)}
+              >
+                <span>{t("invSalvageBtn")}</span>
+                <CyberIcon name="core" size={11} />
+              </button>
+            )}
           </div>
         </div>
       </div>

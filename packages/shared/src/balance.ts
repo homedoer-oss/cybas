@@ -406,7 +406,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "plasma_wall",
     nameUk: "Плазмобар'єр",
     category: "shield",
-    icon: "🛡️",
+    icon: "shield",
     slot: "offhand",
     compatibleUnits: ["shield_guard"],
     sourceModuleId: "energy_core",
@@ -416,7 +416,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "plasma_lance",
     nameUk: "Плазмоспис",
     category: "weapon",
-    icon: "⚔️",
+    icon: "weapon",
     slot: "weapon",
     compatibleUnits: ["shield_guard"],
     sourceModuleId: "energy_core",
@@ -426,7 +426,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "cryo_lance",
     nameUk: "Кріо-спис",
     category: "weapon",
-    icon: "🎯",
+    icon: "weapon",
     slot: "weapon",
     compatibleUnits: ["rail_sniper"],
     sourceModuleId: "energy_core",
@@ -436,7 +436,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "mantis_blades",
     nameUk: "Леза Мантіс",
     category: "weapon",
-    icon: "🗡️",
+    icon: "weapon",
     slot: "weapon",
     compatibleUnits: ["phantom_blade"],
     sourceModuleId: "energy_core",
@@ -446,7 +446,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "obsidian_gold",
     nameUk: "Броня Обсидіан",
     category: "armor",
-    icon: "🦺",
+    icon: "armor",
     slot: "chassis",
     compatibleUnits: ["shield_guard", "phantom_blade", "tesla_drone", "rocket_trooper", "cryo_titan", "plasma_reaper"],
     sourceModuleId: "ore_quarry",
@@ -456,7 +456,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "arctic_white",
     nameUk: "Броня Арктика",
     category: "armor",
-    icon: "🦺",
+    icon: "armor",
     slot: "chassis",
     compatibleUnits: ["shield_guard", "rail_sniper", "field_medic", "cryo_titan", "aegis_sentinel"],
     sourceModuleId: "ore_quarry",
@@ -466,7 +466,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "crimson_oni",
     nameUk: "Штурм-броня Кримсон",
     category: "armor",
-    icon: "🦺",
+    icon: "armor",
     slot: "chassis",
     compatibleUnits: ["rail_sniper", "phantom_blade", "rocket_trooper", "plasma_reaper"],
     sourceModuleId: "alloy_smelter",
@@ -476,7 +476,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "bio_drone",
     nameUk: "Біо-дрон підтримки",
     category: "shield",
-    icon: "🛸",
+    icon: "shield",
     slot: "offhand",
     compatibleUnits: ["field_medic"],
     sourceModuleId: "alloy_smelter",
@@ -486,7 +486,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "ammo_pack",
     nameUk: "Броне-ракети",
     category: "ammo",
-    icon: "🚀",
+    icon: "ammo",
     slot: "offhand",
     compatibleUnits: ["rocket_trooper"],
     sourceModuleId: "arsenal_workshop",
@@ -496,7 +496,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "salvo_pod",
     nameUk: "Залповий блок",
     category: "weapon",
-    icon: "💣",
+    icon: "weapon",
     slot: "weapon",
     compatibleUnits: ["rocket_trooper"],
     sourceModuleId: "arsenal_workshop",
@@ -506,7 +506,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "overcharge_ring",
     nameUk: "Кільце котушок",
     category: "coils",
-    icon: "⚡",
+    icon: "coil",
     slot: "weapon",
     compatibleUnits: ["tesla_drone"],
     sourceModuleId: "silicon_mine",
@@ -516,7 +516,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "emp_spire",
     nameUk: "ЕМІ-шпиль",
     category: "coils",
-    icon: "⚡",
+    icon: "coil",
     slot: "weapon",
     compatibleUnits: ["tesla_drone"],
     sourceModuleId: "chip_lab",
@@ -526,7 +526,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "frost_buckler",
     nameUk: "Льодовий бар'єр",
     category: "shield",
-    icon: "🛡️",
+    icon: "shield",
     slot: "offhand",
     compatibleUnits: ["cryo_titan"],
     sourceModuleId: "shield_foundry",
@@ -536,7 +536,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "reaper_halberd",
     nameUk: "Плазмо-алебарда",
     category: "weapon",
-    icon: "⚔️",
+    icon: "weapon",
     slot: "weapon",
     compatibleUnits: ["plasma_reaper"],
     sourceModuleId: "drone_dock",
@@ -546,7 +546,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "aegis_ring",
     nameUk: "Орбітальні котушки",
     category: "coils",
-    icon: "⚡",
+    icon: "coil",
     slot: "weapon",
     compatibleUnits: ["aegis_sentinel"],
     sourceModuleId: "quantum_reactor",
@@ -556,7 +556,7 @@ export const INVENTORY_ITEMS: readonly InventoryItemDef[] = [
     id: "reactor_halo",
     nameUk: "Квантовий щит",
     category: "shield",
-    icon: "🛡️",
+    icon: "shield",
     slot: "offhand",
     compatibleUnits: ["aegis_sentinel"],
     sourceModuleId: "quantum_reactor",
@@ -817,6 +817,7 @@ export interface ShopProduct {
   titleEn: string;
   starsAmount: number;
   descriptionUk: string;
+  descriptionEn: string;
 }
 
 export const STAR_SHOP_PRODUCTS: readonly ShopProduct[] = [
@@ -826,6 +827,7 @@ export const STAR_SHOP_PRODUCTS: readonly ShopProduct[] = [
     titleEn: "VIP Pass (7 days)",
     starsAmount: 75,
     descriptionUk: "Склад 12 год, +2 макс. енергії, +25% до доходу",
+    descriptionEn: "12h storage cap, +2 max energy, +25% base income",
   },
   {
     id: "time_warp_4h",
@@ -833,6 +835,7 @@ export const STAR_SHOP_PRODUCTS: readonly ShopProduct[] = [
     titleEn: "Time Warp (4h)",
     starsAmount: 25,
     descriptionUk: "Миттєво видає 4 години пасивного доходу бази",
+    descriptionEn: "Instantly grants 4 hours of passive base income",
   },
   {
     id: "energy_refill",
@@ -840,6 +843,7 @@ export const STAR_SHOP_PRODUCTS: readonly ShopProduct[] = [
     titleEn: "Full Energy Refill",
     starsAmount: 15,
     descriptionUk: "Миттєво відновлює всю шкалу енергії для PvP",
+    descriptionEn: "Instantly refills full PvP energy bar",
   },
   {
     id: "cores_pack_s",
@@ -847,6 +851,7 @@ export const STAR_SHOP_PRODUCTS: readonly ShopProduct[] = [
     titleEn: "Core Chest (20x)",
     starsAmount: 50,
     descriptionUk: "20 Ядер для прориву зірковості модулів та юнітів",
+    descriptionEn: "20 Cores for module and unit star breakthroughs",
   },
 ];
 
@@ -949,7 +954,7 @@ export function computeSquadSynergies(unitIds: readonly UnitId[]): SynergyBonus[
   return active;
 }
 
-export type QuestId = "collect_3" | "upgrade_3" | "play_pvp_2";
+export type QuestId = "collect_3" | "upgrade_3" | "play_pvp_2" | "watch_ads_3";
 
 export interface DailyQuestConfig {
   id: QuestId;
@@ -993,7 +998,33 @@ export const DAILY_QUESTS: readonly DailyQuestConfig[] = [
     rewardGems: 12,
     rewardEnergy: 1,
   },
+  {
+    id: "watch_ads_3",
+    titleUk: "Переглянути 3 рекламні ролики",
+    target: 3,
+    rewardCredits: 2_500,
+    rewardMinutes: 25,
+    rewardCores: 3,
+    rewardGems: 10,
+    rewardEnergy: 1,
+  },
 ];
+
+/**
+ * AdsGram (https://partner.adsgram.ai) — platform "Cyber Bastion" (PlatformID 59223).
+ * Both blocks are Reward-type with a server-to-server Reward URL pointing at
+ * /api/adsgram/reward, so rewards are granted only after AdsGram confirms the view.
+ */
+export const ADSGRAM_BLOCK_ENERGY = "62982";
+export const ADSGRAM_BLOCK_QUEST = "62983";
+export type AdRewardKind = "energy" | "quest";
+/** Max rewarded views per user per UTC day, per placement. */
+export const AD_DAILY_LIMITS: Record<AdRewardKind, number> = {
+  energy: 5,
+  quest: 3,
+};
+/** Energy granted per rewarded view in the "energy" placement. */
+export const AD_ENERGY_REWARD = 1;
 
 export function computeQuestRewardCredits(ratePerSec: BigNum, quest: DailyQuestConfig): BigNum {
   const scaled = floorWhole(mul(ratePerSec, quest.rewardMinutes * 60));
@@ -1001,7 +1032,91 @@ export function computeQuestRewardCredits(ratePerSec: BigNum, quest: DailyQuestC
   return gte(scaled, floorBn) ? scaled : floorBn;
 }
 
+export const CLAN_QUEST_IDS = ["clan_collect_10", "clan_upgrades_10", "clan_pvp_6"] as const;
+export type ClanQuestId = (typeof CLAN_QUEST_IDS)[number];
+
+export interface ClanQuestConfig {
+  id: ClanQuestId;
+  target: number;
+  rewardCredits: number;
+  rewardMinutes: number;
+  rewardCores: number;
+  rewardGems: number;
+  rewardEnergy: number;
+}
+
+export const CLAN_QUESTS: readonly ClanQuestConfig[] = [
+  {
+    id: "clan_collect_10",
+    target: 10,
+    rewardCredits: 4_000,
+    rewardMinutes: 35,
+    rewardCores: 3,
+    rewardGems: 10,
+    rewardEnergy: 0,
+  },
+  {
+    id: "clan_upgrades_10",
+    target: 10,
+    rewardCredits: 4_500,
+    rewardMinutes: 40,
+    rewardCores: 4,
+    rewardGems: 12,
+    rewardEnergy: 1,
+  },
+  {
+    id: "clan_pvp_6",
+    target: 6,
+    rewardCredits: 6_000,
+    rewardMinutes: 50,
+    rewardCores: 5,
+    rewardGems: 15,
+    rewardEnergy: 2,
+  },
+];
+
+export function computeClanQuestRewardCredits(ratePerSec: BigNum, quest: ClanQuestConfig): BigNum {
+  const scaled = floorWhole(mul(ratePerSec, quest.rewardMinutes * 60));
+  const floorBn = bn(quest.rewardCredits);
+  return gte(scaled, floorBn) ? scaled : floorBn;
+}
+
+export interface DailyCheckinReward {
+  day: number;
+  creditsFloor: number;
+  creditsMinutes: number;
+  cores: number;
+  gems: number;
+  energy: number;
+}
+
+export const DAILY_CHECKIN_REWARDS: readonly DailyCheckinReward[] = [
+  { day: 1, creditsFloor: 500, creditsMinutes: 15, cores: 0, gems: 0, energy: 1 },
+  { day: 2, creditsFloor: 1000, creditsMinutes: 20, cores: 0, gems: 5, energy: 0 },
+  { day: 3, creditsFloor: 0, creditsMinutes: 0, cores: 2, gems: 0, energy: 0 },
+  { day: 4, creditsFloor: 1500, creditsMinutes: 30, cores: 0, gems: 0, energy: 2 },
+  { day: 5, creditsFloor: 0, creditsMinutes: 0, cores: 1, gems: 10, energy: 0 },
+  { day: 6, creditsFloor: 3000, creditsMinutes: 45, cores: 3, gems: 0, energy: 0 },
+  { day: 7, creditsFloor: 0, creditsMinutes: 0, cores: 5, gems: 20, energy: 2 },
+];
+
+export function computeDailyCheckinCredits(ratePerSec: BigNum, reward: DailyCheckinReward): BigNum {
+  if (reward.creditsFloor <= 0 && reward.creditsMinutes <= 0) return bn(0);
+  const scaled = reward.creditsMinutes > 0 ? floorWhole(mul(ratePerSec, reward.creditsMinutes * 60)) : bn(0);
+  const floorBn = bn(reward.creditsFloor);
+  return gte(scaled, floorBn) ? scaled : floorBn;
+}
+
 export const OVERDRIVE_GEM_COST = 5;
 export const OVERDRIVE_DURATION_SEC = 30 * 60;
 export const CLAN_INCOME_BONUS = 1.1; // +10% passive income while in a clan
+export const NPC_BOT_COUNT = 50;
+export const BOT_DISABLE_REAL_USER_THRESHOLD = 1000;
+export const REFERRAL_INVITER_CORES = 3;
+export const REFERRAL_INVITER_GEMS = 15;
+export const REFERRAL_INVITEE_CORES = 2;
+export const REFERRAL_INVITEE_GEMS = 10;
+export const SALVAGE_ITEM_CORES = 1;
+export const TIME_WARP_DURATION_SEC = 4 * 3600;
+
 

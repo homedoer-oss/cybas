@@ -1,0 +1,9 @@
+-- Migration 0006: NPC bots flag & simulation state
+ALTER TABLE users ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE clans ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS bot_sim_state (
+  id TEXT PRIMARY KEY,
+  last_tick_at INTEGER NOT NULL DEFAULT 0,
+  seeded INTEGER NOT NULL DEFAULT 0
+);

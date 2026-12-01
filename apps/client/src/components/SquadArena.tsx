@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { CyberIcon } from "./CyberIcon";
+import { ItemArtIcon } from "./ItemArtIcon";
 import {
   CombatEvent,
   CombatSide,
@@ -12,6 +13,7 @@ import {
   UNIT_IDS,
   UnitId,
   add,
+  computeSquadPower,
   computeSquadSynergies,
   formatBigNum,
   fromString,
@@ -24,9 +26,11 @@ import {
   isUnitBuildingBuilt,
 } from "@cyber-bastion/shared";
 import {
+  BattleHistoryItem,
   HydratedPlayerState,
   buildRoomWsUrl,
   createDuel,
+  fetchBattleHistory,
   getUnitIconUrl,
   joinDuel,
   joinMatchmaking,
@@ -36,7 +40,11 @@ import {
 import { useI18n } from "../i18n";
 import { playUpgradeSfx, playVictorySfx } from "../sound";
 import { hapticImpact, hapticNotify, hapticSelect, setClosingConfirmation, shareLink } from "../tma";
-import { ArenaPixiCanvas } from "./ArenaPixiCanvas";
+import { RewardAdButton } from "./RewardAdButton";
+
+const ArenaPixiCanvas = lazy(() =>
+  import("./ArenaPixiCanvas").then((m) => ({ default: m.ArenaPixiCanvas }))
+);
 
 const Unit3DModal = lazy(() =>
   import("./Unit3DModal").then((m) => ({ default: m.Unit3DModal }))
@@ -63,9 +71,11 @@ export function SquadArena({
     useI18n();
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [searchElapsedSec, setSearchElapsedSec] = useState(0);
   const [duelCode, setDuelCode] = useState<string | null>(null);
   const [joinCodeInput, setJoinCodeInput] = useState(initialDuelCode ?? "");
   const [inspectUnitId, setInspectUnitId] = useState<UnitId | null>(null);
+  const [history, setHistory] = useState<BattleHistoryItem[]>([]);
 
   // Active match state
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -83,6 +93,7 @@ export function SquadArena({
   const [lastOpponentPlacements, setLastOpponentPlacements] = useState<Placement[]>([]);
   const [myReady, setMyReady] = useState(false);
   const [opponentReady, setOpponentReady] = useState(false);
+  const [hasPendingOutcome, setHasPendingOutcome] = useState(false);
   const [combatData, setCombatData] = useState<{
     p1Units: CombatUnitSnapshot[];
     p2Units: CombatUnitSnapshot[];
@@ -100,13 +111,94 @@ export function SquadArena({
   } | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const phaseRef = useRef<"prep" | "combat" | "finished">(phase);
+  const mySideRef = useRef<CombatSide>(mySide);
+  const playbackDoneRef = useRef(true);
+  const queuedPrepRef = useRef<Extract<ServerWsMessage, { type: "phase_prep" }> | null>(null);
+  const queuedMatchEndRef = useRef<Extract<ServerWsMessage, { type: "match_end" }> | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+
+  function applyPhasePrep(msg: Extract<ServerWsMessage, { type: "phase_prep" }>) {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    phaseRef.current = "prep";
+    playbackDoneRef.current = true;
+    queuedPrepRef.current = null;
+    setHasPendingOutcome(false);
+    setRound(msg.round);
+    setPhase("prep");
+    setDeadlineTs(msg.deadlineTs);
+    setMaxUnits(msg.maxUnits);
+    setScores(msg.scores);
+    setSelectedChip(msg.myChip);
+    setLastOpponentPlacements(msg.lastOpponentPlacements);
+    setMyReady(false);
+    setOpponentReady(false);
+    setCombatData(null);
+  }
+
+  function applyMatchEnd(msg: Extract<ServerWsMessage, { type: "match_end" }>) {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    phaseRef.current = "finished";
+    playbackDoneRef.current = true;
+    queuedMatchEndRef.current = null;
+    setHasPendingOutcome(false);
+    setPhase("finished");
+    setScores(msg.scores);
+    setMatchResult({ winnerSide: msg.winnerSide, rewards: msg.rewards });
+    if (msg.winnerSide === mySideRef.current) playVictorySfx();
+    hapticNotify(msg.winnerSide === mySideRef.current ? "success" : "warning");
+    void onRefreshState();
+  }
+
+  function finishCombatPlayback(immediate = false) {
+    playbackDoneRef.current = true;
+    const endMsg = queuedMatchEndRef.current;
+    const prepMsg = queuedPrepRef.current;
+    if (!endMsg && !prepMsg) return;
+
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    const delay = immediate ? 0 : 750;
+    if (delay === 0) {
+      if (endMsg) applyMatchEnd(endMsg);
+      else if (prepMsg) applyPhasePrep(prepMsg);
+      return;
+    }
+    transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null;
+      if (queuedMatchEndRef.current) applyMatchEnd(queuedMatchEndRef.current);
+      else if (queuedPrepRef.current) applyPhasePrep(queuedPrepRef.current);
+    }, delay);
+  }
   const credits = add(fromString(state.tycoon.creditsStr), fromString(state.tycoon.pendingStr));
   const battleUnits = state.units.filter(
     (u) => u.unlocked && isUnitBuildingBuilt(state.tycoon.modules, u.unitId)
   );
+  const squadPower = computeSquadPower(battleUnits);
   const activeSelectedUnit: UnitId = battleUnits.some((u) => u.unitId === selectedUnit)
     ? selectedUnit
     : (battleUnits[0]?.unitId ?? "shield_guard");
+
+  useEffect(() => {
+    if (roomId) return;
+    let active = true;
+    fetchBattleHistory(token)
+      .then((res) => {
+        if (active) setHistory(res.history);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, roomId]);
 
   useEffect(() => {
     setClosingConfirmation(Boolean(roomId && phase !== "finished"));
@@ -129,6 +221,12 @@ export function SquadArena({
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data as string) as ServerWsMessage;
       if (msg.type === "room_state") {
+        mySideRef.current = msg.mySide;
+        phaseRef.current = msg.phase;
+        playbackDoneRef.current = true;
+        queuedPrepRef.current = null;
+        queuedMatchEndRef.current = null;
+        setHasPendingOutcome(false);
         setMySide(msg.mySide);
         setRound(msg.round);
         setPhase(msg.phase);
@@ -142,36 +240,44 @@ export function SquadArena({
         setMyReady(msg.myReady);
         setOpponentReady(msg.opponentReady);
       } else if (msg.type === "phase_prep") {
-        setRound(msg.round);
-        setPhase("prep");
-        setDeadlineTs(msg.deadlineTs);
-        setMaxUnits(msg.maxUnits);
-        setScores(msg.scores);
-        setSelectedChip(msg.myChip);
-        setLastOpponentPlacements(msg.lastOpponentPlacements);
-        setMyReady(false);
-        setOpponentReady(false);
-        setCombatData(null);
+        if (phaseRef.current === "combat" && !playbackDoneRef.current) {
+          queuedPrepRef.current = msg;
+          setHasPendingOutcome(true);
+        } else {
+          applyPhasePrep(msg);
+        }
       } else if (msg.type === "opponent_ready") {
         setOpponentReady(msg.ready);
       } else if (msg.type === "phase_combat") {
+        if (transitionTimerRef.current !== null) {
+          window.clearTimeout(transitionTimerRef.current);
+          transitionTimerRef.current = null;
+        }
+        phaseRef.current = "combat";
+        playbackDoneRef.current = false;
+        queuedPrepRef.current = null;
+        queuedMatchEndRef.current = null;
+        setHasPendingOutcome(false);
         setPhase("combat");
-        setScores(msg.scores);
         setCombatData({ p1Units: msg.p1Units, p2Units: msg.p2Units, events: msg.events });
         hapticImpact("heavy");
       } else if (msg.type === "match_end") {
-        setPhase("finished");
-        setScores(msg.scores);
-        setMatchResult({ winnerSide: msg.winnerSide, rewards: msg.rewards });
-        if (msg.winnerSide === mySide) playVictorySfx();
-        hapticNotify(msg.winnerSide === mySide ? "success" : "warning");
-        void onRefreshState();
+        if (phaseRef.current === "combat" && !playbackDoneRef.current) {
+          queuedMatchEndRef.current = msg;
+          setHasPendingOutcome(true);
+        } else {
+          applyMatchEnd(msg);
+        }
       } else if (msg.type === "error") {
         onError(msg.message);
       }
     };
 
     return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
       ws.close();
       wsRef.current = null;
     };
@@ -196,13 +302,21 @@ export function SquadArena({
   }
 
   useEffect(() => {
-    if (!searching) return;
+    if (!searching) {
+      setSearchElapsedSec(0);
+      return;
+    }
     let cancelled = false;
+    setSearchElapsedSec(0);
+    const tickId = window.setInterval(() => {
+      setSearchElapsedSec((s) => s + 1);
+    }, 1000);
     const pollId = window.setInterval(async () => {
       try {
         const res = await joinMatchmaking(token, false);
         if (!cancelled && res.status === "matched") {
           setSearching(false);
+          setMatchResult(null);
           setRoomId(res.roomId);
         }
       } catch {
@@ -216,6 +330,7 @@ export function SquadArena({
         const res = await joinMatchmaking(token, true);
         if (!cancelled && res.status === "matched") {
           setSearching(false);
+          setMatchResult(null);
           setRoomId(res.roomId);
         }
       } catch (err) {
@@ -225,6 +340,7 @@ export function SquadArena({
 
     return () => {
       cancelled = true;
+      window.clearInterval(tickId);
       window.clearInterval(pollId);
       window.clearTimeout(botTimer);
     };
@@ -269,11 +385,22 @@ export function SquadArena({
               {mySide === "p1" ? scores.p2 : scores.p1} {opponentName || t("arenaOpponent")}
             </strong>
             <span>
-              {phase === "prep"
-                ? `⏱ ${secondsLeft}${t("unitSec")}`
-                : phase === "combat"
-                ? t("arenaCombat")
-                : t("arenaFinal")}
+              {phase === "prep" ? (
+                <>
+                  <CyberIcon name="timer" size={13} />
+                  <span>{secondsLeft}{t("unitSec")}</span>
+                </>
+              ) : phase === "combat" ? (
+                <>
+                  <CyberIcon name="arena" size={13} />
+                  <span>{t("arenaCombat")}</span>
+                </>
+              ) : (
+                <>
+                  <CyberIcon name="flag" size={13} />
+                  <span>{t("arenaFinal")}</span>
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -325,7 +452,8 @@ export function SquadArena({
               <div className="synergy-strip">
                 {computeSquadSynergies(placements.map((p) => p.unitId)).map((syn) => (
                   <span key={syn.id} className="tag">
-                    ✦ {synergyName(syn.id)}: {synergyDesc(syn.id)}
+                    <CyberIcon name="spark" size={12} />
+                    <span>{synergyName(syn.id)}: {synergyDesc(syn.id)}</span>
                   </span>
                 ))}
               </div>
@@ -345,7 +473,8 @@ export function SquadArena({
                     wsRef.current?.send(JSON.stringify({ type: "select_chip", round, chipId: ch.id }));
                   }}
                 >
-                  ⚡ {chipName(ch.id)}
+                  <CyberIcon name="energy" size={13} />
+                  <span>{chipName(ch.id)}</span>
                 </button>
               ))}
             </div>
@@ -403,36 +532,58 @@ export function SquadArena({
 
           return (
             <div className="combat-wrap">
-              <ArenaPixiCanvas
-                mySide={mySide}
-                p1Units={combatData.p1Units}
-                p2Units={combatData.p2Units}
-                events={combatData.events}
-                speedMultiplier={speedMult}
-              />
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setSpeedMult((s) => (s === 1 ? 2 : 1))}
-              >
-                {t("arenaSpeed", { mult: speedMult })}
-              </button>
+              <Suspense fallback={<div className="card" style={{ padding: 24, textAlign: "center" }}>{t("initializing")}</div>}>
+                <ArenaPixiCanvas
+                  mySide={mySide}
+                  p1Units={combatData.p1Units}
+                  p2Units={combatData.p2Units}
+                  events={combatData.events}
+                  speedMultiplier={speedMult}
+                  onPlaybackComplete={() => finishCombatPlayback(false)}
+                />
+              </Suspense>
+              <div className="row-gap" style={{ justifyContent: "center" }}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setSpeedMult((s) => (s === 1 ? 2 : 1))}
+                >
+                  {t("arenaSpeed", { mult: speedMult })}
+                </button>
+                {hasPendingOutcome && (
+                  <button
+                    className="btn btn-accent btn-sm"
+                    onClick={() => finishCombatPlayback(true)}
+                  >
+                    {t("arenaSkipPlayback")}
+                  </button>
+                )}
+              </div>
               {myUnits.length > 0 && (
                 <div className="card battle-summary" style={{ width: "100%" }}>
-                  <div className="card-title" style={{ marginBottom: 6 }}>
-                    {t("arenaSquadStats", { round })}
+                  <div className="card-title inline-icon-label" style={{ marginBottom: 6 }}>
+                    <CyberIcon name="stats" size={15} />
+                    <span>{t("arenaSquadStats", { round })}</span>
                   </div>
                   {myUnits.map(({ unit, dmg, heal }, idx) => {
                     const pct = Math.round(((dmg + heal) / maxScore) * 100);
                     return (
                       <div key={unit.instanceId} className="battle-stat-row">
                         <div className="row-between">
-                          <span className="battle-stat-name">
-                            {idx === 0 && dmg + heal > 0 ? "🏆 " : ""}
-                            {unitName(unit.unitId)}
+                          <span className="battle-stat-name inline-icon-label" style={{ gap: 4 }}>
+                            {idx === 0 && dmg + heal > 0 && <CyberIcon name="trophy" size={13} />}
+                            <span>{unitName(unit.unitId)}</span>
                           </span>
-                          <span className="card-sub">
-                            ⚔️ {dmg}
-                            {heal > 0 ? ` • 💚 ${heal}` : ""}
+                          <span className="card-sub inline-icon-label" style={{ gap: 6 }}>
+                            <span className="inline-icon-label" style={{ gap: 2 }}>
+                              <CyberIcon name="weapon" size={12} />
+                              <span>{dmg}</span>
+                            </span>
+                            {heal > 0 && (
+                              <span className="inline-icon-label" style={{ gap: 2 }}>
+                                <CyberIcon name="heart" size={12} />
+                                <span>{heal}</span>
+                              </span>
+                            )}
                           </span>
                         </div>
                         <div className="battle-stat-bar">
@@ -449,29 +600,50 @@ export function SquadArena({
 
         {matchResult && (
           <div className="card result-card">
-            <h3>
-              {matchResult.winnerSide === mySide
-                ? t("arenaVictory")
-                : matchResult.winnerSide === "draw"
-                ? t("arenaDraw")
-                : t("arenaDefeat")}
+            <h3 className="inline-icon-label" style={{ justifyContent: "center", gap: 6 }}>
+              {matchResult.winnerSide === mySide ? (
+                <>
+                  <CyberIcon name="trophy" size={18} />
+                  <span>{t("arenaVictory")}</span>
+                </>
+              ) : matchResult.winnerSide === "draw" ? (
+                <>
+                  <CyberIcon name="handshake" size={18} />
+                  <span>{t("arenaDraw")}</span>
+                </>
+              ) : (
+                <>
+                  <CyberIcon name="boom" size={18} />
+                  <span>{t("arenaDefeat")}</span>
+                </>
+              )}
             </h3>
-            <p>
-              {t("arenaRewardsLine", {
-                mmr:
-                  matchResult.rewards.mmrDelta >= 0
-                    ? `+${matchResult.rewards.mmrDelta}`
-                    : matchResult.rewards.mmrDelta,
-                cores: matchResult.rewards.cores,
-                boost: formatBigNum(fromString(matchResult.rewards.idleBoostCreditsStr)),
-              })}
+            <p className="inline-icon-label" style={{ justifyContent: "center", flexWrap: "wrap", gap: 4 }}>
+              <span>
+                {t("arenaRewardsLine", {
+                  mmr:
+                    matchResult.rewards.mmrDelta >= 0
+                      ? `+${matchResult.rewards.mmrDelta}`
+                      : matchResult.rewards.mmrDelta,
+                  cores: matchResult.rewards.cores,
+                  boost: formatBigNum(fromString(matchResult.rewards.idleBoostCreditsStr)),
+                })}
+              </span>
+              <CyberIcon name="core" size={13} />
             </p>
             {matchResult.rewards.droppedItemId && (() => {
               const drop = getInventoryItemDef(matchResult.rewards.droppedItemId);
               if (!drop) return null;
               return (
                 <div className="match-loot-pill">
-                  {t("arenaLootDrop")} {drop.icon}{" "}
+                  <CyberIcon name="gift" size={14} />
+                  <span>{t("arenaLootDrop")}</span>
+                  <ItemArtIcon
+                    itemId={drop.id}
+                    alt=""
+                    className="chip-icon"
+                    fallback={<CyberIcon name="storage" size={14} />}
+                  />
                   <strong>{inventoryItemName(drop.id, drop.nameUk)}</strong>
                 </div>
               );
@@ -495,14 +667,49 @@ export function SquadArena({
   return (
     <section className="tab-content">
       <div className="card play-card">
-        <div className="card-title">{t("arenaTitle")}</div>
-        <p className="card-sub">{t("arenaSubtitle")}</p>
+        <div className="row-between">
+          <div className="card-title">{t("arenaTitle")}</div>
+          <span className="tag inline-icon-label" style={{ gap: 4 }}>
+            <CyberIcon name="arena" size={12} />
+            <span>{t("arenaSquadPower", { power: squadPower })}</span>
+          </span>
+        </div>
+        <p className="card-sub inline-icon-label" style={{ gap: 4, flexWrap: "wrap" }}>
+          <span>{t("arenaSubtitle")}</span>
+          <CyberIcon name="core" size={12} />
+        </p>
         {searching ? (
-          <div className="row-between">
-            <span>{t("arenaSearching")}</span>
-            <div className="row-gap">
+          <div className="matchmaking-radar">
+            <div className="radar-header">
+              <div className="radar-scanner" aria-hidden="true">
+                <div className="radar-pulse" />
+                <div className="radar-sweep" />
+                <div className="radar-core">
+                  <CyberIcon name="arena" size={18} />
+                </div>
+              </div>
+              <div className="min-w-0" style={{ flex: 1 }}>
+                <div className="row-between">
+                  <span className="radar-title">{t("arenaSearching")}</span>
+                  <span className="tag">
+                    00:{String(searchElapsedSec).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="card-sub" style={{ marginTop: 2 }}>
+                  {t("arenaSearchingSub", { power: squadPower })}
+                </div>
+                <div className="progress-track" style={{ marginTop: 6 }}>
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${Math.min(100, Math.round((searchElapsedSec / 10) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="row-gap" style={{ justifyContent: "flex-end" }}>
               <button className="btn btn-accent btn-sm" onClick={() => startRankedSearch(true)}>
-                {t("arenaFightAiNow")}
+                <CyberIcon name="ai" size={14} />
+                <span>{t("arenaFightAiNow")}</span>
               </button>
               <button
                 className="btn btn-ghost btn-sm"
@@ -535,6 +742,17 @@ export function SquadArena({
               <span>{t("arenaAiBtn")}</span>
               <CyberIcon name="energy" size={14} />
             </button>
+          </div>
+        )}
+        {!searching && state.user.energy < state.user.maxEnergy && (
+          <div className="row-gap" style={{ marginTop: 8, justifyContent: "center" }}>
+            <RewardAdButton
+              token={token}
+              kind="energy"
+              className={`btn btn-sm ${state.user.energy < 1 ? "btn-accent" : "btn-ghost"}`}
+              onStateChange={onStateChange}
+              onError={onError}
+            />
           </div>
         )}
       </div>
@@ -615,10 +833,11 @@ export function SquadArena({
             >
               <div className="unit-grid-top">
                 <span className={`unit-grid-lv ${unit.unlocked && buildingBuilt ? "" : "is-locked"}`}>
-                  {unit.unlocked ? `Lv.${unit.level}` : "🔒"}
+                  {unit.unlocked ? `Lv.${unit.level}` : <CyberIcon name="lock" size={11} />}
                 </span>
                 <span className="unit-grid-stars" title={t("arenaStarsTitle", { stars: unit.stars })}>
-                  ★{unit.stars}
+                  <CyberIcon name="star" size={11} />
+                  <span>{unit.stars}</span>
                 </span>
               </div>
 
@@ -645,7 +864,15 @@ export function SquadArena({
               </div>
               <div className="unit-grid-role">{unitRole(cfg.role)}</div>
               <div className="unit-grid-stats">
-                ♥{stats.maxHp} · ⚔{stats.atk}
+                <span className="inline-icon-label" style={{ gap: 2 }}>
+                  <CyberIcon name="heart" size={11} />
+                  <span>{stats.maxHp}</span>
+                </span>
+                <span>·</span>
+                <span className="inline-icon-label" style={{ gap: 2 }}>
+                  <CyberIcon name="weapon" size={11} />
+                  <span>{stats.atk}</span>
+                </span>
               </div>
 
               <div className="unit-grid-actions">
@@ -654,7 +881,8 @@ export function SquadArena({
                     className="unit-grid-req truncate"
                     title={t("mod3dNeedBuilding", { name: reqBuildingName })}
                   >
-                    🏗 {reqBuildingName}
+                    <CyberIcon name="construct" size={10} />
+                    <span className="truncate">{reqBuildingName}</span>
                   </div>
                 )}
                 <button
@@ -674,11 +902,16 @@ export function SquadArena({
                     }
                   }}
                 >
-                  {unit.unlocked
-                    ? `Lv+ · ${formatBigNum(cost)}`
-                    : lockedByBuilding
-                    ? t("arenaBuildingLocked")
-                    : `${t("arenaHire")} · ${formatBigNum(cost)}`}
+                  {unit.unlocked ? (
+                    `Lv+ · ${formatBigNum(cost)}`
+                  ) : lockedByBuilding ? (
+                    <>
+                      <span>{t("arenaBuildingLocked")}</span>
+                      <CyberIcon name="lock" size={11} />
+                    </>
+                  ) : (
+                    `${t("arenaHire")} · ${formatBigNum(cost)}`
+                  )}
                 </button>
                 {unit.unlocked && unit.stars < 5 && (
                   <button
@@ -697,13 +930,61 @@ export function SquadArena({
                       }
                     }}
                   >
-                    ★ {starCores}💠
+                    <CyberIcon name="star" size={11} />
+                    <span>{starCores}</span>
+                    <CyberIcon name="core" size={11} />
                   </button>
                 )}
               </div>
             </div>
           );
         })}
+      </div>
+
+      <div className="card">
+        <div className="card-title">{t("arenaHistoryTitle")}</div>
+        {history.length === 0 ? (
+          <div className="card-sub" style={{ marginTop: 6 }}>
+            {t("arenaHistoryEmpty")}
+          </div>
+        ) : (
+          <div style={{ marginTop: 6 }}>
+            {history.slice(0, 8).map((h) => {
+              const badgeCls =
+                h.result === "win"
+                  ? "history-win"
+                  : h.result === "loss"
+                  ? "history-loss"
+                  : "history-draw";
+              const resultLabel =
+                h.result === "win"
+                  ? t("arenaHistoryWin")
+                  : h.result === "loss"
+                  ? t("arenaHistoryLoss")
+                  : t("arenaHistoryDraw");
+              return (
+                <div key={h.matchId} className="history-row">
+                  <div className="inline-icon-label min-w-0" style={{ gap: 6 }}>
+                    <span className={`history-badge ${badgeCls}`}>{resultLabel}</span>
+                    <span className="truncate">{h.opponentName}</span>
+                    <span className="card-sub">
+                      ({h.myRounds}:{h.oppRounds})
+                    </span>
+                  </div>
+                  <div className="inline-icon-label nowrap" style={{ gap: 6 }}>
+                    <span>{h.mmrDelta >= 0 ? `+${h.mmrDelta}` : h.mmrDelta} MMR</span>
+                    {h.coresReward > 0 && (
+                      <span className="inline-icon-label" style={{ gap: 2 }}>
+                        +{h.coresReward}
+                        <CyberIcon name="core" size={11} />
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {inspectUnitId && (() => {

@@ -13,6 +13,7 @@ interface TelegramWebApp {
   };
   safeAreaInset?: SafeAreaInsets;
   contentSafeAreaInset?: SafeAreaInsets;
+  isFullscreen?: boolean;
   onEvent?: (eventType: string, cb: () => void) => void;
   ready: () => void;
   expand: () => void;
@@ -52,6 +53,7 @@ function syncTelegramSafeAreas(tg: TelegramWebApp): void {
     root.setProperty("--tg-content-safe-area-inset-top", `${tg.contentSafeAreaInset.top}px`);
     root.setProperty("--tg-content-safe-area-inset-bottom", `${tg.contentSafeAreaInset.bottom}px`);
   }
+  root.setProperty("--tg-min-safe-top", tg.isFullscreen ? "56px" : "46px");
 }
 
 export function initTma(): void {
@@ -63,9 +65,12 @@ export function initTma(): void {
   try {
     tg.onEvent?.("safeAreaChanged", () => syncTelegramSafeAreas(tg));
     tg.onEvent?.("contentSafeAreaChanged", () => syncTelegramSafeAreas(tg));
+    tg.onEvent?.("fullscreenChanged", () => syncTelegramSafeAreas(tg));
     tg.disableVerticalSwipes?.();
     tg.lockOrientation?.("portrait");
     tg.requestFullscreen?.();
+    requestAnimationFrame(() => syncTelegramSafeAreas(tg));
+    window.setTimeout(() => syncTelegramSafeAreas(tg), 180);
   } catch {
     // Older Telegram clients ignore unsupported Bot API 8.0 calls
   }
@@ -116,4 +121,31 @@ export function shareLink(url: string, text: string): void {
   const tg = getWebApp();
   if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
   else window.open(shareUrl, "_blank");
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below for restricted Telegram WebView contexts
+  }
+  try {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.setAttribute("readonly", "");
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    el.style.left = "-9999px";
+    document.body.appendChild(el);
+    el.select();
+    el.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
 }

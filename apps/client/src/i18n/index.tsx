@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import type {
   CbbUpgradeId,
+  ClanQuestId,
   ModuleId,
   QuestId,
   SynergyBonus,
@@ -91,6 +92,7 @@ export interface I18nContextValue {
   themeName: (id: ThemeId) => string;
   themeDesc: (id: ThemeId) => string;
   questTitle: (id: QuestId) => string;
+  clanQuestTitle: (id: ClanQuestId) => string;
   starProductTitle: (id: string, fallback?: string) => string;
   starProductDesc: (id: string, fallback?: string) => string;
   cbbItemTitle: (id: CbbUpgradeId) => string;
@@ -144,6 +146,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       themeName: (id) => dict.themes[id]?.name ?? fallbackDict.themes[id]?.name ?? id,
       themeDesc: (id) => dict.themes[id]?.desc ?? fallbackDict.themes[id]?.desc ?? "",
       questTitle: (id) => dict.quests[id] ?? fallbackDict.quests[id] ?? id,
+      clanQuestTitle: (id) => dict.clanQuests[id] ?? fallbackDict.clanQuests[id] ?? id,
       starProductTitle: (id, fb) =>
         dict.starProducts[id]?.title ?? fallbackDict.starProducts[id]?.title ?? fb ?? id,
       starProductDesc: (id, fb) =>

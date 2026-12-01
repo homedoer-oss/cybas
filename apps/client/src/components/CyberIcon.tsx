@@ -3,7 +3,9 @@ import type { CSSProperties } from "react";
 export type CyberIconName =
   | "base"
   | "arena"
+  | "missions"
   | "clan"
+  | "friends"
   | "top"
   | "energy"
   | "core"
@@ -30,13 +32,55 @@ export type CyberIconName =
   | "soundOn"
   | "soundOff"
   | "construct"
-  | "check";
+  | "check"
+  | "trophy"
+  | "medal"
+  | "heart"
+  | "gift"
+  | "handshake"
+  | "boom"
+  | "spark"
+  | "stats"
+  | "flag"
+  | "crosshair"
+  | "rotate"
+  | "plus"
+  | "minus"
+  | "guide"
+  | "arrowRight";
 
 interface CyberIconProps {
   name: CyberIconName;
   size?: number;
   className?: string;
   style?: CSSProperties;
+}
+
+export function StarStrip({ stars, size = 12 }: { stars: number; size?: number }) {
+  return (
+    <span className="inline-icon-label" style={{ gap: 2 }}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <CyberIcon
+          key={i}
+          name="star"
+          size={size}
+          className={i < stars ? "star-lit" : "star-dim"}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function RankBadge({ rank }: { rank: number }) {
+  if (rank >= 1 && rank <= 3) {
+    return (
+      <span className={`inline-icon-label rank-badge rank-${rank}`}>
+        <CyberIcon name="medal" size={14} className={`cyber-icon-rank-${rank}`} />
+        <span>#{rank}</span>
+      </span>
+    );
+  }
+  return <span className="rank-badge">#{rank}</span>;
 }
 
 export function CyberIcon({ name, size = 16, className = "", style }: CyberIconProps) {
@@ -155,21 +199,36 @@ function renderPaths(name: CyberIconName) {
     case "core":
       return (
         <>
-          <path
-            d="M12 2.5L20 7.2V16.8L12 21.5L4 16.8V7.2L12 2.5Z"
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="9"
+            ry="3.8"
+            transform="rotate(-35 12 12)"
+            stroke="currentColor"
+            strokeWidth="1.55"
+            strokeOpacity="0.85"
+          />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="9"
+            ry="3.8"
+            transform="rotate(35 12 12)"
+            stroke="currentColor"
+            strokeWidth="1.55"
+            strokeOpacity="0.85"
+          />
+          <circle
+            cx="12"
+            cy="12"
+            r="4.2"
             fill="currentColor"
-            fillOpacity="0.18"
+            fillOpacity="0.32"
             stroke="currentColor"
             strokeWidth="1.75"
-            strokeLinejoin="round"
           />
-          <path
-            d="M12 7L16 9.5V14.5L12 17L8 14.5V9.5L12 7Z"
-            fill="currentColor"
-            fillOpacity="0.45"
-            stroke="currentColor"
-            strokeWidth="1.3"
-          />
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" />
         </>
       );
 
@@ -521,6 +580,240 @@ function renderPaths(name: CyberIconName) {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+      );
+
+    case "trophy":
+      return (
+        <>
+          <path
+            d="M7 4.5H17V9.5C17 12.3 14.8 14.5 12 14.5C9.2 14.5 7 12.3 7 9.5V4.5Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7 6.5H4.2C4.2 9.5 5.4 11.2 7 11.5M17 6.5H19.8C19.8 9.5 18.6 11.2 17 11.5M12 14.5V18.5M8.5 19.5H15.5"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </>
+      );
+
+    case "medal":
+      return (
+        <>
+          <path
+            d="M8.5 3.5H15.5L14 9H10L8.5 3.5Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="12"
+            cy="14.5"
+            r="5.5"
+            fill="currentColor"
+            fillOpacity="0.24"
+            stroke="currentColor"
+            strokeWidth="1.75"
+          />
+          <circle cx="12" cy="14.5" r="2" fill="currentColor" />
+        </>
+      );
+
+    case "heart":
+      return (
+        <path
+          d="M12 20.2C12 20.2 4.2 15.2 4.2 9.4C4.2 6.8 6.2 4.8 8.7 4.8C10.2 4.8 11.4 5.5 12 6.6C12.6 5.5 13.8 4.8 15.3 4.8C17.8 4.8 19.8 6.8 19.8 9.4C19.8 15.2 12 20.2 12 20.2Z"
+          fill="currentColor"
+          fillOpacity="0.24"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+      );
+
+    case "gift":
+      return (
+        <>
+          <rect
+            x="4"
+            y="8.5"
+            width="16"
+            height="11.5"
+            rx="2"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          />
+          <path
+            d="M12 8.5V20M4 12.5H20M9.2 8.5C7.6 8.5 6.8 7.5 6.8 6.2C6.8 5 7.9 4.2 9.1 4.5C10.5 4.8 11.5 6.6 12 8.5C12.5 6.6 13.5 4.8 14.9 4.5C16.1 4.2 17.2 5 17.2 6.2C17.2 7.5 16.4 8.5 14.8 8.5"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case "handshake":
+      return (
+        <path
+          d="M12 4.5V19.5M7 8.5H17M5.5 12.5L7 8.5L8.5 12.5C8.5 13.8 5.5 13.8 5.5 12.5ZM15.5 12.5L17 8.5L18.5 12.5C18.5 13.8 15.5 13.8 15.5 12.5ZM8.5 19.5H15.5"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+
+    case "boom":
+      return (
+        <path
+          d="M12 3.2L14.2 8.3L19.6 6.4L16.3 11L21 14L15.4 15.1L16.8 20.5L12 17.2L7.2 20.5L8.6 15.1L3 14L7.7 11L4.4 6.4L9.8 8.3L12 3.2Z"
+          fill="currentColor"
+          fillOpacity="0.22"
+          stroke="currentColor"
+          strokeWidth="1.65"
+          strokeLinejoin="round"
+        />
+      );
+
+    case "spark":
+      return (
+        <path
+          d="M12 3L14.3 9.7L21 12L14.3 14.3L12 21L9.7 14.3L3 12L9.7 9.7L12 3Z"
+          fill="currentColor"
+          fillOpacity="0.24"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+      );
+
+    case "stats":
+      return (
+        <>
+          <rect x="4.5" y="13" width="3.5" height="7" rx="1" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="10.25" y="8" width="3.5" height="12" rx="1" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="16" y="4.5" width="3.5" height="15.5" rx="1" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.6" />
+        </>
+      );
+
+    case "flag":
+      return (
+        <>
+          <path d="M5.5 4V20.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M5.5 5H18.5L16 9L18.5 13H5.5V5Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case "crosshair":
+      return (
+        <>
+          <circle cx="12" cy="12" r="6.5" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+          <path d="M12 2.5V5.5M12 18.5V21.5M2.5 12H5.5M18.5 12H21.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </>
+      );
+
+    case "rotate":
+      return (
+        <>
+          <path
+            d="M19 8.5A7.5 7.5 0 1 0 19.3 14.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M19.5 4.2V8.8H14.9"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case "plus":
+      return (
+        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      );
+
+    case "minus":
+      return (
+        <path d="M5 12H19" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      );
+
+    case "guide":
+      return (
+        <>
+          <circle cx="12" cy="12" r="8.5" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.7" />
+          <path
+            d="M15.4 8.6L13.2 13.2L8.6 15.4L10.8 10.8L15.4 8.6Z"
+            fill="currentColor"
+            fillOpacity="0.35"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="12" r="1.1" fill="currentColor" />
+        </>
+      );
+
+    case "arrowRight":
+      return (
+        <path
+          d="M5 12H19M13.5 6.5L19 12L13.5 17.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      );
+
+    case "missions":
+      return (
+        <>
+          <rect
+            x="4"
+            y="3.5"
+            width="16"
+            height="17"
+            rx="3"
+            fill="currentColor"
+            fillOpacity="0.14"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          />
+          <path d="M8.5 9H16M8.5 13H16M8.5 17H13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="6.5" cy="9" r="0.8" fill="currentColor" />
+          <circle cx="6.5" cy="13" r="0.8" fill="currentColor" />
+        </>
+      );
+
+    case "friends":
+      return (
+        <>
+          <circle cx="9" cy="8.5" r="3" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M3.5 18.5C4.2 15.6 6.4 14 9 14C11.6 14 13.8 15.6 14.5 18.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="16.2" cy="9.5" r="2.3" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M16.2 14.3C18.3 14.5 19.9 15.8 20.5 18.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </>
       );
   }
 }

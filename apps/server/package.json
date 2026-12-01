@@ -12,7 +12,8 @@
     "db:migrate:local": "wrangler d1 migrations apply cyber-bastion-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply cyber-bastion-db --remote",
     "bot:setup": "node scripts/setup-bot.mjs",
-    "bot:profile": "node scripts/setup-bot-profile.mjs"
+    "bot:profile": "node scripts/setup-bot-profile.mjs",
+    "channel:setup": "node scripts/setup-channel.mjs"
   },
   "dependencies": {
     "@cyber-bastion/shared": "workspace:*",

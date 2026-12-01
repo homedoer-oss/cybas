@@ -15,7 +15,7 @@ import {
 } from "../api";
 import { useI18n } from "../i18n";
 import { CyberIcon } from "./CyberIcon";
-import { hapticImpact, hapticNotify, hapticSelect, openTelegramInvoice } from "../tma";
+import { hapticImpact, hapticNotify, hapticSelect, copyTextToClipboard, openTelegramInvoice } from "../tma";
 
 interface WalletModalProps {
   token: string;
@@ -45,7 +45,7 @@ export function WalletModal({
   onError,
   onClose,
 }: WalletModalProps) {
-  const { t, starProductTitle, starProductDesc } = useI18n();
+  const { lang, t, starProductTitle, starProductDesc } = useI18n();
   const [customAddr, setCustomAddr] = useState("");
   const [busyProduct, setBusyProduct] = useState<string | null>(null);
   const [season, setSeason] = useState<SeasonOverview | null>(null);
@@ -67,12 +67,6 @@ export function WalletModal({
   const completedSeasons = season?.completedSeasons ?? state.user.completedSeasons;
   const cbbBalance = season?.cbbBalance ?? state.user.cbbBalance;
   const tonUnlocked = completedSeasons >= TON_WITHDRAW_MIN_COMPLETED_SEASONS;
-
-  function connectDemoWallet() {
-    const demo = "UQD_CyberBastion_TON_Demo_7x9K8mN2pQrStUvWxYz";
-    onWalletChange(demo);
-    hapticImpact("medium");
-  }
 
   function connectCustomWallet() {
     const trimmed = customAddr.trim();
@@ -188,7 +182,7 @@ export function WalletModal({
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(walletAddress);
+                    void copyTextToClipboard(walletAddress);
                     hapticSelect();
                   }}
                 >
@@ -207,30 +201,20 @@ export function WalletModal({
               </div>
             </div>
           ) : (
-            <div className="theme-list">
+            <div className="row-gap">
+              <input
+                className="input"
+                placeholder={t("walletPastePlaceholder")}
+                value={customAddr}
+                onChange={(e) => setCustomAddr(e.target.value)}
+              />
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
-                onClick={connectDemoWallet}
+                className="btn btn-accent btn-sm nowrap"
+                onClick={connectCustomWallet}
               >
-                <CyberIcon name="wallet" size={15} />
-                <span>{t("walletConnectDemo")}</span>
+                {t("save")}
               </button>
-              <div className="row-gap">
-                <input
-                  className="input"
-                  placeholder={t("walletPastePlaceholder")}
-                  value={customAddr}
-                  onChange={(e) => setCustomAddr(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-accent btn-sm nowrap"
-                  onClick={connectCustomWallet}
-                >
-                  {t("save")}
-                </button>
-              </div>
             </div>
           )}
         </div>
@@ -239,12 +223,15 @@ export function WalletModal({
           <div className="row-between" style={{ marginBottom: 6 }}>
             <span className="card-title">{t("walletWithdrawTitle")}</span>
             <span className="tag">
-              {tonUnlocked
-                ? t("walletUnlocked")
-                : t("walletLockedSeasons", {
-                    done: completedSeasons,
-                    req: TON_WITHDRAW_MIN_COMPLETED_SEASONS,
-                  })}
+              <CyberIcon name={tonUnlocked ? "unlock" : "lock"} size={12} />
+              <span>
+                {tonUnlocked
+                  ? t("walletUnlocked")
+                  : t("walletLockedSeasons", {
+                      done: completedSeasons,
+                      req: TON_WITHDRAW_MIN_COMPLETED_SEASONS,
+                    })}
+              </span>
             </span>
           </div>
 
@@ -292,8 +279,9 @@ export function WalletModal({
         </div>
 
         <div className="unit3d-mod-section">
-          <div className="card-title" style={{ marginBottom: 6 }}>
-            {t("walletQuickTopUp")}
+          <div className="card-title inline-icon-label" style={{ marginBottom: 6 }}>
+            <CyberIcon name="star" size={14} />
+            <span>{t("walletQuickTopUp")}</span>
           </div>
           <div className="theme-list">
             {STAR_SHOP_PRODUCTS.slice(0, 3).map((p) => (
@@ -313,7 +301,7 @@ export function WalletModal({
                   onClick={async () => {
                     setBusyProduct(p.id);
                     try {
-                      const res = await createStarInvoice(token, p.id);
+                      const res = await createStarInvoice(token, p.id, lang);
                       openTelegramInvoice(res.invoiceUrl, (status) => {
                         if (status === "paid") void onRefreshState();
                       });
@@ -324,7 +312,7 @@ export function WalletModal({
                     }
                   }}
                 >
-                  {p.starsAmount} ★
+                  {p.starsAmount} <CyberIcon name="star" size={13} />
                 </button>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import type {
   CbbUpgradeId,
+  ClanQuestId,
   ModuleId,
   QuestId,
   SynergyBonus,
@@ -18,12 +19,12 @@ export interface LanguageOption {
 }
 
 export const LANGUAGES: readonly LanguageOption[] = [
-  { id: "en", nativeName: "English", flag: "🇬🇧" },
-  { id: "uk", nativeName: "Українська", flag: "🇺🇦" },
-  { id: "es", nativeName: "Español", flag: "🇪🇸" },
-  { id: "pt", nativeName: "Português", flag: "🇧🇷" },
-  { id: "ru", nativeName: "Русский", flag: "🇷🇺" },
-  { id: "id", nativeName: "Bahasa Indonesia", flag: "🇮🇩" },
+  { id: "en", nativeName: "English", flag: "EN" },
+  { id: "uk", nativeName: "Українська", flag: "UA" },
+  { id: "es", nativeName: "Español", flag: "ES" },
+  { id: "pt", nativeName: "Português", flag: "PT" },
+  { id: "ru", nativeName: "Русский", flag: "RU" },
+  { id: "id", nativeName: "Bahasa Indonesia", flag: "ID" },
 ];
 
 export const DEFAULT_LANG: LangId = "en";
@@ -40,7 +41,9 @@ export interface Translations {
     later: string;
     navBase: string;
     navArena: string;
+    navMissions: string;
     navClan: string;
+    navFriends: string;
     navTop: string;
     close: string;
     save: string;
@@ -227,6 +230,8 @@ export interface Translations {
     arenaFightAiNow: string;
     arenaRankedBtn: string;
     arenaAiBtn: string;
+    arenaSearchingSub: string;
+    arenaSkipPlayback: string;
     arenaDuelTitle: string;
     arenaCreateDuel: string;
     arenaDuelCodeTag: string;
@@ -260,6 +265,13 @@ export interface Translations {
     clanErrClaim: string;
     clanErrCreate: string;
     clanErrForbiddenLink: string;
+    adWatchEnergy: string;
+    adWatchQuest: string;
+    adUnavailable: string;
+    adSkipped: string;
+    adPending: string;
+    adLimitReached: string;
+    adEnergyGranted: string;
     clanErrInvalidChars: string;
     clanErrLeave: string;
     clanErrJoin: string;
@@ -287,6 +299,8 @@ export interface Translations {
     topReferralSub: string;
     topInvite: string;
     topInviteShareText: string;
+    topCopyLink: string;
+    topCopied: string;
     topStarsShopTitle: string;
     topShopUnavailable: string;
     topSeasonTitle: string;
@@ -305,12 +319,88 @@ export interface Translations {
     topErrCbbLocked: string;
     topErrMaxLevel: string;
     topTierTop: string;
+
+    // Tutorial & How to Play
+    settingsGuideTitle: string;
+    settingsGuideSub: string;
+    settingsGuideOpenBtn: string;
+    tutStepBadge: string;
+    tutGuideBtn: string;
+    tutSkipBtn: string;
+    tutShowBannerBtn: string;
+    tutGoBtn: string;
+    tutClaimBtn: string;
+    tutClaimedTag: string;
+    tutReadyToClaim: string;
+    tutAllDoneTitle: string;
+    tutAllDoneSub: string;
+    tutModalTitle: string;
+    tutModalSubtitle: string;
+    tutChecklistTitle: string;
+    tutBasicsTitle: string;
+    tutCardBaseTitle: string;
+    tutCardBaseDesc: string;
+    tutCardStorageTitle: string;
+    tutCardStorageDesc: string;
+    tutCardArenaTitle: string;
+    tutCardArenaDesc: string;
+    tutCardSocialTitle: string;
+    tutCardSocialDesc: string;
+    tutStepUpgradeCoreTitle: string;
+    tutStepUpgradeCoreHint: string;
+    tutStepUnlockQuarryTitle: string;
+    tutStepUnlockQuarryHint: string;
+    tutStepEquipItemTitle: string;
+    tutStepEquipItemHint: string;
+    tutStepUpgradeUnitTitle: string;
+    tutStepUpgradeUnitHint: string;
+    tutStepPlayMatchTitle: string;
+    tutStepPlayMatchHint: string;
+    openInTelegramDesc: string;
+    openInTelegramBtn: string;
+    authRetryBtn: string;
+    invSalvageBtn: string;
+    invSalvageTitle: string;
+    arenaSquadPower: string;
+    topReferralStats: string;
+    dailyCheckinTitle: string;
+    dailyStreakTag: string;
+    dailyClaimBtn: string;
+    dailyClaimedBtn: string;
+    dailyDayLabel: string;
+    arenaHistoryTitle: string;
+    arenaHistoryEmpty: string;
+    arenaHistoryWin: string;
+    arenaHistoryLoss: string;
+    arenaHistoryDraw: string;
+    clanMembersTitle: string;
+    clanOwnerTag: string;
+    settingsNotifyTitle: string;
+    settingsNotifySub: string;
+    settingsNotifyOn: string;
+    settingsNotifyOff: string;
+    clanQuestsTitle: string;
+    clanQuestsSub: string;
+    clanQuestsNeedClan: string;
+    friendsStatsTitle: string;
+    friendsInvitedLabel: string;
+    friendsEarnedCores: string;
+    friendsEarnedGems: string;
+    friendsListTitle: string;
+    friendsListEmpty: string;
+    friendsLoadErr: string;
+    loaderTagline: string;
+    loaderStepInit: string;
+    loaderStepAuth: string;
+    loaderStepSync: string;
+    loaderSecureLabel: string;
   };
   modules: Record<ModuleId, string>;
   units: Record<UnitId, string>;
   roles: Record<UnitConfig["role"], string>;
   themes: Record<ThemeId, { name: string; desc: string }>;
   quests: Record<QuestId, string>;
+  clanQuests: Record<ClanQuestId, string>;
   starProducts: Record<string, { title: string; desc: string }>;
   cbbItems: Record<CbbUpgradeId, { title: string; desc: string }>;
   chips: Record<TacticalChipId, { name: string; desc: string }>;

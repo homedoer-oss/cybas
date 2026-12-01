@@ -45,11 +45,20 @@ function getToleranceForWaitMs(waitMs: number): { maxPowerPct: number; maxMmrDif
   return { maxPowerPct: 0.12, maxMmrDiff: 120 };
 }
 
+export interface BotProfileOverride {
+  userId: string;
+  name: string;
+  mmr: number;
+}
+
 /**
  * Generates a balanced AI opponent whose squad power is within roughly -10%..+8%
  * of the player's current squad power (slightly weaker, equal, or slightly stronger).
  */
-function buildBalancedBot(player: QueuedPlayer): {
+function buildBalancedBot(
+  player: QueuedPlayer,
+  botOverride?: BotProfileOverride
+): {
   userId: string;
   name: string;
   mmr: number;
@@ -113,9 +122,9 @@ function buildBalancedBot(player: QueuedPlayer): {
 
   const mmrOffset = randInt(-45, 45);
   return {
-    userId: `bot_${crypto.randomUUID().slice(0, 8)}`,
-    name: BOT_CALLSIGNS[randInt(0, BOT_CALLSIGNS.length - 1)],
-    mmr: Math.max(100, player.mmr + mmrOffset),
+    userId: botOverride?.userId ?? `bot_${crypto.randomUUID().slice(0, 8)}`,
+    name: botOverride?.name ?? BOT_CALLSIGNS[randInt(0, BOT_CALLSIGNS.length - 1)],
+    mmr: botOverride?.mmr ?? Math.max(100, player.mmr + mmrOffset),
     roster: botRoster,
   };
 }
@@ -149,7 +158,8 @@ export class MatchmakerDO extends DurableObject<Env> {
 
   async joinRankedQueue(
     player: QueuedPlayer,
-    allowBotFallback = false
+    allowBotFallback = false,
+    botOverride?: BotProfileOverride
   ): Promise<{ status: "matched"; roomId: string; vsBot: boolean } | { status: "waiting" }> {
     const now = Date.now();
     // Clean stale entries older than 60s
@@ -224,7 +234,7 @@ export class MatchmakerDO extends DurableObject<Env> {
       this.ctx.storage.sql.exec("DELETE FROM ranked_queue WHERE user_id = ?", player.userId);
       const roomId = `ranked_${crypto.randomUUID()}`;
       const roomStub = this.env.GAME_ROOM.getByName(roomId);
-      const bot = buildBalancedBot(player);
+      const bot = buildBalancedBot(player, botOverride);
       await roomStub.initRoom({
         roomId,
         mode: "ranked",

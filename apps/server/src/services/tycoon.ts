@@ -11,7 +11,14 @@ import {
   ModuleState,
   OVERDRIVE_DURATION_SEC,
   OVERDRIVE_GEM_COST,
+  REFERRAL_INVITEE_CORES,
+  REFERRAL_INVITEE_GEMS,
+  REFERRAL_INVITER_CORES,
+  REFERRAL_INVITER_GEMS,
+  SALVAGE_ITEM_CORES,
+  TIME_WARP_DURATION_SEC,
   TYCOON_MODULES,
+  TutorialState,
   UNIT_CONFIGS,
   UNIT_IDS,
   UnitId,
@@ -48,6 +55,9 @@ import {
 import { incrementQuestProgress } from "./quests.js";
 import { recordCompetitionPoints } from "./competitions.js";
 import { checkAndSettleSeasonIfNeeded, ensureSeasonSchema, parseCbbUpgrades } from "./seasons.js";
+import { buildTutorialState, loadTutorialMeta } from "./tutorial.js";
+import { ensureBotSchema } from "./bots.js";
+import { getNotifyOfflinePreference } from "./retention.js";
 
 export interface UserRow {
   id: string;
@@ -110,6 +120,8 @@ export interface HydratedPlayerState {
     currentSeason: number;
     completedSeasons: number;
     cbbBalance: number;
+    referralCount: number;
+    notifyOffline: boolean;
   };
   tycoon: {
     creditsStr: string;
@@ -137,6 +149,7 @@ export interface HydratedPlayerState {
     itemId: string;
     quantity: number;
   }>;
+  tutorial: TutorialState;
 }
 
 interface UserUnitModRow {
@@ -205,7 +218,7 @@ export function defaultModules(): ModuleState[] {
   }));
 }
 
-function normalizeModulesList(raw: ModuleState[]): { modules: ModuleState[]; changed: boolean } {
+export function normalizeModulesList(raw: ModuleState[]): { modules: ModuleState[]; changed: boolean } {
   const byId = new Map(raw.map((m) => [m.id, m]));
   let changed = false;
   const normalized = TYCOON_MODULES.map((cfg, idx) => {
@@ -274,7 +287,7 @@ export async function ensureUserAndState(
   tgUser: { id: number; first_name: string; username?: string },
   referredBy?: string
 ): Promise<UserRow> {
-  await Promise.all([ensureNicknameColumn(db), ensureSeasonSchema(db)]);
+  await Promise.all([ensureNicknameColumn(db), ensureSeasonSchema(db), ensureBotSchema(db)]);
   const nowSec = Math.floor(Date.now() / 1000);
   const activeSeason = getActiveSeasonInfo(nowSec).seasonNumber;
   const existing = await db
@@ -301,14 +314,25 @@ export async function ensureUserAndState(
 
   const id = crypto.randomUUID();
   const initialModules = JSON.stringify(defaultModules());
-  const validRef = referredBy && referredBy !== id ? referredBy : null;
+  let validRef: string | null = null;
+  if (referredBy && referredBy !== id) {
+    const inviterRow = await db
+      .prepare("SELECT id FROM users WHERE id = ? AND COALESCE(is_bot, 0) = 0")
+      .bind(referredBy)
+      .first<{ id: string }>();
+    if (inviterRow) {
+      validRef = inviterRow.id;
+    }
+  }
   const initialNickname = deriveInitialNickname(tgUser.first_name, tgUser.id);
+  const startCores = 5 + (validRef ? REFERRAL_INVITEE_CORES : 0);
+  const startGems = 25 + (validRef ? REFERRAL_INVITEE_GEMS : 0);
 
   const stmts: D1PreparedStatement[] = [
     db
       .prepare(
         `INSERT INTO users (id, telegram_id, username, first_name, nickname, mmr, cores, hard_gems, energy, energy_updated_at, referred_by, current_season, created_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, 1000, 5, 25, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, 1000, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
@@ -316,6 +340,8 @@ export async function ensureUserAndState(
         tgUser.username ?? null,
         tgUser.first_name,
         initialNickname,
+        startCores,
+        startGems,
         ENERGY_MAX,
         nowSec,
         validRef,
@@ -330,6 +356,16 @@ export async function ensureUserAndState(
       )
       .bind(id, nowSec, initialModules),
   ];
+
+  if (validRef) {
+    stmts.push(
+      db
+        .prepare(
+          "UPDATE users SET cores = cores + ?, hard_gems = hard_gems + ?, version = version + 1 WHERE id = ?"
+        )
+        .bind(REFERRAL_INVITER_CORES, REFERRAL_INVITER_GEMS, validRef)
+    );
+  }
 
   for (const unitId of UNIT_IDS) {
     const cfg = UNIT_CONFIGS[unitId];
@@ -374,13 +410,16 @@ export async function loadHydratedState(db: D1Database, userId: string): Promise
     ensureInventoryTables(db),
   ]);
   await checkAndSettleSeasonIfNeeded(db, userId, nowSec);
-  const [user, tycoon, unitsRes, modsRes, invRes, invMeta] = await Promise.all([
+  const [user, tycoon, unitsRes, modsRes, invRes, invMeta, tutorialMeta, refCountRow, notifyOffline] = await Promise.all([
     db.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first<UserRow>(),
     db.prepare("SELECT * FROM tycoon_state WHERE user_id = ?").bind(userId).first<TycoonRow>(),
     db.prepare("SELECT * FROM user_units WHERE user_id = ?").bind(userId).all<UserUnitRow>(),
     db.prepare("SELECT * FROM user_unit_mods WHERE user_id = ?").bind(userId).all<UserUnitModRow>(),
     db.prepare("SELECT * FROM user_inventory WHERE user_id = ? AND quantity > 0").bind(userId).all<UserInventoryRow>(),
     db.prepare("SELECT user_id FROM user_inventory_meta WHERE user_id = ?").bind(userId).first<{ user_id: string }>(),
+    loadTutorialMeta(db, userId),
+    db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE referred_by = ?").bind(userId).first<{ cnt: number }>(),
+    getNotifyOfflinePreference(db, userId),
   ]);
 
   if (!user || !tycoon) throw new Error("Player state not found");
@@ -456,6 +495,19 @@ export async function loadHydratedState(db: D1Database, userId: string): Promise
     }
   }
 
+  const hydratedUnits = UNIT_IDS.map((uid) => {
+    const u = unitMap.get(uid)!;
+    const m = modMap.get(uid);
+    return {
+      unitId: uid,
+      level: u.level,
+      stars: u.stars,
+      unlocked: u.unlocked === 1,
+      equipped: m ? (JSON.parse(m.equipped_json) as Record<string, string>) : {},
+      ownedMods: m ? (JSON.parse(m.owned_json) as string[]) : [],
+    };
+  });
+
   return {
     user: {
       id: user.id,
@@ -475,6 +527,8 @@ export async function loadHydratedState(db: D1Database, userId: string): Promise
       currentSeason: user.current_season ?? getActiveSeasonInfo(nowSec).seasonNumber,
       completedSeasons: user.completed_seasons ?? 0,
       cbbBalance: user.cbb_balance ?? 0,
+      referralCount: Number(refCountRow?.cnt ?? 0),
+      notifyOffline,
     },
     tycoon: {
       creditsStr: tycoon.credits_str,
@@ -490,22 +544,12 @@ export async function loadHydratedState(db: D1Database, userId: string): Promise
       offlineElapsedSec: Math.max(0, nowSec - tycoon.last_collected_at),
       modules,
     },
-    units: UNIT_IDS.map((uid) => {
-      const u = unitMap.get(uid)!;
-      const m = modMap.get(uid);
-      return {
-        unitId: uid,
-        level: u.level,
-        stars: u.stars,
-        unlocked: u.unlocked === 1,
-        equipped: m ? (JSON.parse(m.equipped_json) as Record<string, string>) : {},
-        ownedMods: m ? (JSON.parse(m.owned_json) as string[]) : [],
-      };
-    }),
+    units: hydratedUnits,
     inventory: inventoryRows.map((row) => ({
       itemId: row.item_id,
       quantity: row.quantity,
     })),
+    tutorial: buildTutorialState(modules, hydratedUnits, tutorialMeta.matchesCount, tutorialMeta.row),
   };
 }
 
@@ -545,6 +589,42 @@ export async function collectIdleCredits(db: D1Database, userId: string): Promis
     recordCompetitionPoints(db, userId, COMPETITION_POINTS.collect),
   ]);
   return loadHydratedState(db, userId);
+}
+
+/**
+ * Grants offline credits equivalent to `durationSec` of passive income (default 4h).
+ * Retries briefly on version conflicts so Stars purchases always fulfill reliably.
+ */
+export async function applyTimeWarpCredits(
+  db: D1Database,
+  userId: string,
+  durationSec = TIME_WARP_DURATION_SEC
+): Promise<void> {
+  const safeDuration = Math.max(60, Math.floor(durationSec));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const [user, tycoon] = await Promise.all([
+      db.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first<UserRow>(),
+      db.prepare("SELECT * FROM tycoon_state WHERE user_id = ?").bind(userId).first<TycoonRow>(),
+    ]);
+    if (!user || !tycoon) throw new Error("Player state not found");
+
+    const { modules } = normalizeModulesList(JSON.parse(tycoon.modules_json) as ModuleState[]);
+    const isVip = user.vip_until > nowSec;
+    const cbbMult = getCbbIncomeMultiplier(parseCbbUpgrades(user.cbb_upgrades_json));
+    const idle = computePendingIdle(tycoon, modules, isVip, Boolean(user.clan_id), nowSec, cbbMult);
+    const rawEarned = floorWhole(mul(idle.ratePerSec, safeDuration));
+    const earned = gte(rawEarned, bn(500)) ? rawEarned : bn(500);
+    const updatedCredits = add(fromString(tycoon.credits_str), earned);
+
+    const res = await db
+      .prepare("UPDATE tycoon_state SET credits_str = ?, version = version + 1 WHERE user_id = ? AND version = ?")
+      .bind(toString(updatedCredits), userId, tycoon.version)
+      .run();
+
+    if ((res.meta.changes ?? 0) > 0) return;
+  }
+  throw new Error("CONCURRENT_MODIFICATION");
 }
 
 export async function upgradeTycoonModule(
@@ -849,6 +929,39 @@ export async function equipInventoryItem(
 
   const res = await db.batch(stmts);
   if ((res[0].meta.changes ?? 0) === 0) {
+    throw new Error("CONCURRENT_MODIFICATION");
+  }
+  return loadHydratedState(db, userId);
+}
+
+/** Salvages one unequipped item from player Storage into Cores. */
+export async function salvageInventoryItem(
+  db: D1Database,
+  userId: string,
+  itemId: string
+): Promise<HydratedPlayerState> {
+  const def = getInventoryItemDef(itemId);
+  if (!def) throw new Error("INVALID_ITEM");
+
+  await ensureInventoryTables(db);
+  const [user, invRow] = await Promise.all([
+    db.prepare("SELECT id, cores, version FROM users WHERE id = ?").bind(userId).first<Pick<UserRow, "id" | "cores" | "version">>(),
+    db.prepare("SELECT quantity FROM user_inventory WHERE user_id = ? AND item_id = ?").bind(userId, itemId).first<{ quantity: number }>(),
+  ]);
+
+  if (!user) throw new Error("Player state not found");
+  if (!invRow || invRow.quantity < 1) throw new Error("ITEM_NOT_IN_INVENTORY");
+
+  const res = await db.batch([
+    db
+      .prepare("UPDATE user_inventory SET quantity = quantity - 1 WHERE user_id = ? AND item_id = ? AND quantity > 0")
+      .bind(userId, itemId),
+    db
+      .prepare("UPDATE users SET cores = cores + ?, version = version + 1 WHERE id = ? AND version = ?")
+      .bind(SALVAGE_ITEM_CORES, userId, user.version),
+  ]);
+
+  if ((res[0].meta.changes ?? 0) === 0 || (res[1].meta.changes ?? 0) === 0) {
     throw new Error("CONCURRENT_MODIFICATION");
   }
   return loadHydratedState(db, userId);

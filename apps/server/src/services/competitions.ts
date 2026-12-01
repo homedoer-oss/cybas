@@ -113,15 +113,24 @@ async function computeUserRank(
   period: CompetitionPeriod,
   periodKey: string,
   score: number,
-  updatedAt: number
+  updatedAt: number,
+  includeBots = true
 ): Promise<number> {
   const row = await db
     .prepare(
-      `SELECT COUNT(*) + 1 AS rank
-       FROM competition_scores
-       WHERE period_type = ?
-         AND period_key = ?
-         AND (score > ? OR (score = ? AND updated_at < ?))`
+      includeBots
+        ? `SELECT COUNT(*) + 1 AS rank
+           FROM competition_scores
+           WHERE period_type = ?
+             AND period_key = ?
+             AND (score > ? OR (score = ? AND updated_at < ?))`
+        : `SELECT COUNT(*) + 1 AS rank
+           FROM competition_scores cs
+           JOIN users u ON u.id = cs.user_id
+           WHERE cs.period_type = ?
+             AND cs.period_key = ?
+             AND COALESCE(u.is_bot, 0) = 0
+             AND (cs.score > ? OR (cs.score = ? AND cs.updated_at < ?))`
     )
     .bind(period, periodKey, score, score, updatedAt)
     .first<{ rank: number }>();
@@ -132,7 +141,8 @@ export async function getCompetitionOverview(
   db: D1Database,
   userId: string,
   period: CompetitionPeriod,
-  now: Date = new Date()
+  now: Date = new Date(),
+  includeBots = true
 ): Promise<CompetitionOverview> {
   await ensureCompetitionTables(db);
   const periodKey = getCompetitionPeriodKey(period, now);
@@ -140,13 +150,15 @@ export async function getCompetitionOverview(
   const serverNowSec = Math.floor(now.getTime() / 1000);
   const endsAtSec = getCompetitionEndsAtSec(period, now);
 
+  const botFilter = includeBots ? "" : " AND COALESCE(u.is_bot, 0) = 0";
+
   const [topRes, myCur, myPrev, myPrevClaim] = await Promise.all([
     db
       .prepare(
         `SELECT cs.user_id, cs.score, cs.wins, u.telegram_id, u.nickname, u.first_name
          FROM competition_scores cs
          JOIN users u ON u.id = cs.user_id
-         WHERE cs.period_type = ? AND cs.period_key = ? AND cs.score > 0
+         WHERE cs.period_type = ? AND cs.period_key = ? AND cs.score > 0${botFilter}
          ORDER BY cs.score DESC, cs.updated_at ASC
          LIMIT 50`
       )
@@ -201,7 +213,7 @@ export async function getCompetitionOverview(
     const inTop = entries.find((e) => e.isMe);
     myRank = inTop
       ? inTop.rank
-      : await computeUserRank(db, period, periodKey, myCur.score, myCur.updated_at);
+      : await computeUserRank(db, period, periodKey, myCur.score, myCur.updated_at, includeBots);
   }
 
   let previousReward: CompetitionPreviousReward | null = null;
@@ -216,7 +228,7 @@ export async function getCompetitionOverview(
       claimed: true,
     };
   } else if (myPrev && myPrev.score > 0) {
-    const prevRank = await computeUserRank(db, period, prevKey, myPrev.score, myPrev.updated_at);
+    const prevRank = await computeUserRank(db, period, prevKey, myPrev.score, myPrev.updated_at, includeBots);
     const tier = getRewardForRank(period, prevRank);
     if (tier) {
       previousReward = {
@@ -249,7 +261,8 @@ export async function claimCompetitionReward(
   db: D1Database,
   userId: string,
   period: CompetitionPeriod,
-  now: Date = new Date()
+  now: Date = new Date(),
+  includeBots = true
 ): Promise<CompetitionOverview> {
   await ensureCompetitionTables(db);
   const prevKey = getPreviousCompetitionPeriodKey(period, now);
@@ -268,7 +281,7 @@ export async function claimCompetitionReward(
     throw new Error("NO_COMPETITION_REWARD");
   }
 
-  const prevRank = await computeUserRank(db, period, prevKey, myPrev.score, myPrev.updated_at);
+  const prevRank = await computeUserRank(db, period, prevKey, myPrev.score, myPrev.updated_at, includeBots);
   const tier = getRewardForRank(period, prevRank);
   if (!tier) {
     throw new Error("NO_COMPETITION_REWARD");
